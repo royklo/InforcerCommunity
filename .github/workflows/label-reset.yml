@@ -1,0 +1,24 @@
+name: Reset production-ready on new commits
+
+# A new commit has not been judged yet, so the production-ready label must not outlive the commit it
+# was set for; the maintainer's PR check sets it again once the new commit passes.
+# pull_request_target so it also works for pull requests from forks: it checks out no code and only
+# removes a label.
+on:
+  pull_request_target:
+    types: [synchronize]
+
+permissions:
+  pull-requests: write
+  issues: write
+
+jobs:
+  reset:
+    if: contains(github.event.pull_request.labels.*.name, 'production-ready')
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh pr edit "$PR" --repo "$REPO" --remove-label production-ready
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}

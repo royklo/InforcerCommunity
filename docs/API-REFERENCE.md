@@ -439,7 +439,7 @@ Body: [UserUpdate](#userupdate), at least one property. Sent as `application/jso
 
 #### `POST /v1/tenants/{msTenantId}/users/{userId}/password`
 
-Sets a new password for the user, and can require them to change it when they next sign in. inforcer does not store or log the password. A user who syncs from on-premises Active Directory is a `400` saying to change the password there.
+Sets a new password for the user, and can require them to change it when they next sign in. inforcer does not store or log the password. A user who syncs from on-premises Active Directory is a `400` saying to change the password there. A user Microsoft Entra does not let inforcer change at all, usually one with an admin role, is a `400` with Entra's reason as `detail`.
 
 **Required API scope(s)**: not available with an API key (beta).
 **Required API client permission(s)**: User & Group Management (write) *(unconfirmed)*

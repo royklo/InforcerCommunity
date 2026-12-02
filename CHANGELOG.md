@@ -9,6 +9,7 @@ The format follows [Conventional Commits](https://www.conventionalcommits.org/) 
 ### Bug Fixes
 
 - **`Invoke-InforcerReport` says which tenant a report run left out, and why**, with a warning per tenant (API client only). Before, a missing tenant was not mentioned. `Get-InforcerReportRun` shows the same list as `failedTenants` on each run.
+- **`Get-InforcerReportRun -Wait` returns a finished run that has no outputs** instead of saying it was not found, while the run list has not caught up yet.
 
 ## [1.2.1] - 2026-11-26
 

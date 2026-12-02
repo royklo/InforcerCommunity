@@ -15,8 +15,9 @@
     Use -NoWait to return immediately after queueing (no polling, no download); use -NoSave
     to poll and return outputs metadata without writing files.
 
-    With an API client, a tenant the run left out (no output) is named in a warning with its report
-    type and the API's reason (for example notAssessed or permissionDenied).
+    With an API client, a tenant the run left out (an output missing in a requested format, or missing
+    from the collated output) is named in a warning with its report type and the API's reason (for
+    example notAssessed or permissionDenied).
 
     Zip/broadcast rules for -ReportType / -OutputFormat:
       N reports + 1 format  → broadcast (format applied to every report)

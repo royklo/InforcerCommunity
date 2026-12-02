@@ -609,6 +609,30 @@ Describe 'Assessment and report listings on v1' {
         Should -Invoke -ModuleName InforcerCommunity Invoke-RestMethod -ParameterFilter { $Uri -eq 'https://api.example.invalid/v1/reports/runs' }
     }
 
+    It 'Get-InforcerReportRun -Wait returns a finished run with no outputs and its left-out tenants, also before the list shows it' {
+        Set-ReportsTestSession -Mode v1
+        Mock -ModuleName InforcerCommunity Invoke-RestMethod { [pscustomobject]@{ reportRuns = @() } }
+        Mock -ModuleName InforcerCommunity Test-InforcerReportRunTerminal {
+            [pscustomobject]@{ IsTerminal = $true; Outputs = @()
+                FailedTenants = @([pscustomobject]@{ tenantId = '00000000-0000-0000-0000-000000000002'; reportType = 'X'; reason = 'notAssessed' }) }
+        }
+        $r = @(Get-InforcerReportRun -RunId $script:Run1 -Wait -WarningAction SilentlyContinue)
+        $r.Count | Should -Be 1
+        @($r[0].outputs).Count | Should -Be 0
+        $r[0].failedTenants[0].reason | Should -BeExactly 'notAssessed'
+    }
+
+    It 'Get-InforcerReportRun -Wait takes failedTenants from the outputs endpoint over a still-empty list record' {
+        Set-ReportsTestSession -Mode v1
+        Mock -ModuleName InforcerCommunity Invoke-RestMethod { [pscustomobject]@{ reportRuns = @([pscustomobject]@{ reportRunId = '00000000-0000-0000-0000-0000000000a1'; status = 'completed'; failedTenants = @() }) } }
+        Mock -ModuleName InforcerCommunity Test-InforcerReportRunTerminal {
+            [pscustomobject]@{ IsTerminal = $true; Outputs = @()
+                FailedTenants = @([pscustomobject]@{ tenantId = '00000000-0000-0000-0000-000000000002'; reportType = 'X'; reason = 'renderFailed' }) }
+        }
+        $r = @(Get-InforcerReportRun -RunId $script:Run1 -Wait)
+        $r[0].failedTenants[0].reason | Should -BeExactly 'renderFailed'
+    }
+
     It 'Get-InforcerReportRun -IncludeOutputs embeds the mapped outputs' {
         Set-ReportsTestSession -Mode v1
         Mock -ModuleName InforcerCommunity Invoke-RestMethod { [pscustomobject]@{ reportRuns = @([pscustomobject]@{ reportRunId = '00000000-0000-0000-0000-0000000000a1'; status = 'completed' }) } }

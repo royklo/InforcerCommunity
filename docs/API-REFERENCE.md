@@ -1741,7 +1741,7 @@ A threat, from `POST /v1/tdr/threats/search` (in `threats`) or `GET /v1/tdr/thre
 | simulated | boolean | Raised by a threat simulation, not real activity. |
 | raisedViaBackfill | boolean | Raised from historical activity replayed at onboarding. |
 | subjectDeviceName | string, nullable | A device subject's own device, else the most recently linked device. |
-| linkedDevices | object[] | Microsoft Defender for Endpoint devices merged or linked into the threat: `mdeDeviceId`, `deviceName` (nullable), `linkedAt`, `sourceThreatId` (nullable). |
+| linkedDevices | object[] | Microsoft Defender for Endpoint devices the threat involves: those its indicators came from (except shared devices) and those whose own threat was merged or linked into it: `mdeDeviceId`, `deviceName` (nullable), `linkedAt` (when the threat first involved the device), `sourceThreatId` (null for a device named only by the threat's indicators). |
 | devicesAffected | integer | The distinct devices involved. |
 | summary | string, nullable | By id only: the AI-written summary, in Markdown. |
 | iocs | object[] | By id only: the indicators attached, each once, in the order attached: `iocId` (stable within the threat) and `indicatorId` (for the indicator routes; `null` when TDR can no longer name it). |

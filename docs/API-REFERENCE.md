@@ -1912,6 +1912,7 @@ A run record from `GET /beta/reports/runs` (list) or `POST /beta/reports/runs` (
 | startedAt | string (ISO 8601) | No | When processing began (typically the same instant as `createdAt`). |
 | completedAt | string (ISO 8601) | No | When the run reached a terminal status. |
 | outputCount | int | No | Number of outputs produced (0 is valid — e.g. no Copilot data, or no tenant-visible outputs). |
+| failedTenants | object[] | No (v1 only) | The tenants the run left out: `tenantId` (v1 `msTenantId`), `reportType`, `reason` (`tenantInaccessible`, `permissionDenied`, `notAssessed`, `baselineNotFound`, `dataLoadFailed`, `renderFailed`, `collationFailed`, `other`; more may be added). Empty while running, and for a moment after the run finishes. `GET /v1/reports/runs/{reportRunId}/outputs` returns the same list next to `outputs`; `Invoke-InforcerReport` turns each entry into a warning. |
 | outputs | array\<[ReportOutput](#reportoutput)\> | No | Embedded when `-IncludeOutputs` / `-Wait` is used; absent from the raw list endpoint. |
 
 **PSTypeName:** `InforcerCommunity.ReportRun`. `Id` is exposed as a PascalCase alias over `runId` for `-Id`-style pipeline binding.

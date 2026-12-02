@@ -1641,6 +1641,8 @@ Parameters     : report-period
 
 Queues one or more inforcer reports, polls the outputs endpoint until each run is terminal, and saves the outputs to disk. Use `-NoWait` to return immediately, or `-NoSave` to poll without downloading.
 
+With client credentials, every tenant a run left out (no output) gets a warning with its report type and the API's reason, for example `Run <id> left out tenant <guid> for report ActiveUserCount: notAssessed.` Reasons: `tenantInaccessible`, `permissionDenied`, `notAssessed`, `baselineNotFound`, `dataLoadFailed`, `renderFailed`, `collationFailed`, `other` (more may be added).
+
 Saving follows the [download rules](#download-rules) of `Save-InforcerReportOutput`: existing files are never overwritten. With client credentials a numeric `-TenantId` fails with an error that says to pass the Microsoft tenant ID (GUID) or tenant name (ErrorId `TenantResolutionFailed` here; the other cmdlets use `InvalidTenantId`).
 
 <details>
@@ -1737,6 +1739,8 @@ RunId : 00000000-0000-0000-0000-000000000009
 ## Get-InforcerReportRun
 
 Lists report runs from the inforcer Reports API. The list endpoint has a ~4-minute propagation lag for fresh runs and a server-side 500-item / 7-day cap; use `-Wait` with `-RunId` to bypass the lag by polling the outputs endpoint directly.
+
+With client credentials each run carries `failedTenants`: the tenants the run left out, each with `tenantId`, `reportType` and `reason`. It is empty while the run is running and can stay empty for a moment after the run finishes.
 
 <details>
 <summary>Endpoints, permissions and schemas</summary>

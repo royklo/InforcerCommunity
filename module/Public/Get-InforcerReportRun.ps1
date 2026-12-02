@@ -18,6 +18,10 @@
       * No filter support: server ignores ?status=, ?since=, ?limit=, etc. Filtering happens
         in this cmdlet.
 
+    With an API client each run carries failedTenants: the tenants the run left out, each with
+    tenantId, reportType and reason. It is empty while the run is running and can stay empty for a
+    moment after it finishes.
+
     Polling and outputs embedding are opt-in: -Wait polls the outputs endpoint (which 404s
     until terminal, then 200s — bypasses the list-endpoint lag); -IncludeOutputs fetches
     /runs/{id}/outputs once per returned run and attaches the outputs array.
@@ -125,6 +129,7 @@ if ($Wait.IsPresent -and -not $PSBoundParameters.ContainsKey('RunId')) {
 
 # --- Optional polling stage (uses outputs endpoint to bypass list-endpoint lag) ---
 $polledOutputs = $null
+$polledFailedTenants = $null
 if ($Wait.IsPresent) {
     Write-Verbose "Polling run $RunId until terminal (timeout: ${TimeoutSeconds}s)..."
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
@@ -138,6 +143,7 @@ if ($Wait.IsPresent) {
         }
         if ($probe.IsTerminal) {
             $polledOutputs = $probe.Outputs
+            $polledFailedTenants = $probe.FailedTenants
             $polledOutputsByRunId[$RunId.ToString()] = $polledOutputs
             break
         }
@@ -184,6 +190,7 @@ if ($PSBoundParameters.ContainsKey('RunId')) {
                 status  = 'completed'
                 outputs = @($polledOutputs)
             })
+            if ($null -ne $polledFailedTenants) { $runs[0] | Add-Member -NotePropertyName 'failedTenants' -NotePropertyValue @($polledFailedTenants) }
         } elseif ($IncludeOutputs.IsPresent) {
             # -IncludeOutputs without -Wait: try a one-shot outputs probe to bypass the list-endpoint lag.
             try {
@@ -199,6 +206,7 @@ if ($PSBoundParameters.ContainsKey('RunId')) {
                     status  = 'completed'
                     outputs = @($probe.Outputs)
                 })
+                if ($null -ne $probe.FailedTenants) { $runs[0] | Add-Member -NotePropertyName 'failedTenants' -NotePropertyValue @($probe.FailedTenants) }
             } else {
                 Write-Warning "Run $RunId is not yet terminal and not in GET /reports/runs. Try -Wait, or retry once the run completes."
                 return

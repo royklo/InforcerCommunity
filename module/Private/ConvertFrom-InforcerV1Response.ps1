@@ -27,7 +27,7 @@ $script:InforcerV1Map = @{
     SimilarPolicy     = @{ Rename = @{ name = 'policyName'; categoryName = 'policyCategoryName' }; Nested = @{ policyDataDiff = 'PolicyDiff'; policyAssignmentsDiff = 'PolicyDiff' } }
     User              = @{ Rename = @{ groupCount = 'groups'; roleCount = 'roles' } }
     AssessmentRun     = @{ Rename = @{ assessmentId = 'assessment' } }
-    ReportRun         = @{ Rename = @{ reportRunId = 'runId' } }
+    ReportRun         = @{ Rename = @{ reportRunId = 'runId' }; Nested = @{ failedTenants = 'ReportOutput' } }
     ReportOutput      = @{ Rename = @{ msTenantId = 'tenantId' } }
 }
 

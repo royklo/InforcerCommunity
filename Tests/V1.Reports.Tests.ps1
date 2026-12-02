@@ -272,6 +272,18 @@ Describe 'Invoke-InforcerReport outputs' {
         $r[0].TenantId | Should -BeExactly 'Collated'
     }
 
+    It 'v1 names every tenant the run left out, with its report type and reason' {
+        Set-ReportsTestSession -Mode v1
+        Mock -ModuleName InforcerCommunity Test-InforcerReportRunTerminal {
+            [pscustomobject]@{ IsTerminal = $true; Outputs = @()
+                FailedTenants = @([pscustomobject]@{ tenantId = '00000000-0000-0000-0000-000000000002'; reportType = 'ActiveUserCount'; reason = 'notAssessed' }) }
+        }
+        $r = @(Invoke-InforcerReport -ReportType ActiveUserCount -OutputFormat json -TenantId $script:Tid2 -OutputPath $TestDrive -WarningVariable warn -WarningAction SilentlyContinue)
+        $r.Count | Should -Be 0
+        @($warn).Count | Should -Be 1
+        "$($warn[0])" | Should -BeLike "*left out tenant $($script:Tid2) for report ActiveUserCount: notAssessed*"
+    }
+
     It 'beta keeps integer tenant ids and maps 0 / null / missing to Collated' {
         Set-ReportsTestSession -Mode beta
         Mock -ModuleName InforcerCommunity Test-InforcerReportRunTerminal {
@@ -306,6 +318,19 @@ Describe 'Test-InforcerReportRunTerminal' {
             $Uri -eq 'https://api.example.invalid/v1/reports/runs/00000000-0000-0000-0000-0000000000a1/outputs' -and
             $Headers['Authorization'] -eq 'Bearer access-token-example-value' -and -not $Headers.ContainsKey('Inf-Api-Key')
         }
+    }
+
+    It 'v1 returns failedTenants with msTenantId mapped to tenantId' {
+        Set-ReportsTestSession -Mode v1
+        Mock -ModuleName InforcerCommunity Invoke-WebRequest {
+            [pscustomobject]@{ StatusCode = 200; Headers = @{}
+                Content = '{"outputs":[],"failedTenants":[{"msTenantId":"00000000-0000-0000-0000-000000000002","reportType":"X","reason":"permissionDenied"}]}' }
+        }
+        $r = & $script:M { Test-InforcerReportRunTerminal -RunId ([guid]'00000000-0000-0000-0000-0000000000a1') }
+        @($r.FailedTenants).Count | Should -Be 1
+        $r.FailedTenants[0].tenantId | Should -Be $script:Tid2
+        $r.FailedTenants[0].reason | Should -BeExactly 'permissionDenied'
+        $r.FailedTenants[0].PSObject.Properties['msTenantId'] | Should -BeNullOrEmpty
     }
 
     It 'beta probes the beta URI with the API key and unwraps data.outputs' {
@@ -569,8 +594,9 @@ Describe 'Assessment and report listings on v1' {
         Set-ReportsTestSession -Mode v1
         Mock -ModuleName InforcerCommunity Invoke-RestMethod {
             [pscustomobject]@{ reportRuns = @(
-                [pscustomobject]@{ reportRunId = '00000000-0000-0000-0000-0000000000a1'; status = 'completed' }
-                [pscustomobject]@{ reportRunId = '00000000-0000-0000-0000-0000000000a2'; status = 'running' }) }
+                [pscustomobject]@{ reportRunId = '00000000-0000-0000-0000-0000000000a1'; status = 'completed'
+                    failedTenants = @([pscustomobject]@{ msTenantId = '00000000-0000-0000-0000-000000000002'; reportType = 'X'; reason = 'notAssessed' }) }
+                [pscustomobject]@{ reportRunId = '00000000-0000-0000-0000-0000000000a2'; status = 'running'; failedTenants = @() }) }
         }
         @(Get-InforcerReportRun).Count | Should -Be 2
         $one = @(Get-InforcerReportRun -RunId $script:Run1)
@@ -578,6 +604,8 @@ Describe 'Assessment and report listings on v1' {
         $one[0].runId | Should -Be $script:Run1
         $one[0].Id | Should -Be $script:Run1
         $one[0].PSObject.Properties['reportRunId'] | Should -BeNullOrEmpty
+        $one[0].failedTenants[0].tenantId | Should -Be $script:Tid2
+        $one[0].failedTenants[0].PSObject.Properties['msTenantId'] | Should -BeNullOrEmpty
         Should -Invoke -ModuleName InforcerCommunity Invoke-RestMethod -ParameterFilter { $Uri -eq 'https://api.example.invalid/v1/reports/runs' }
     }
 

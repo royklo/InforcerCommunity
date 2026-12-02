@@ -1243,6 +1243,38 @@
         ],
         "type": "object"
       },
+      "failedTenant": {
+        "description": "A tenant whose report a run left out",
+        "properties": {
+          "msTenantId": {
+            "$ref": "#/components/schemas/msTenantId"
+          },
+          "reason": {
+            "description": "Why the report was left out. `tenantInaccessible` means inforcer or Microsoft refused access to the tenant, or to the baseline it is compared against. `permissionDenied` means the run's owner lacked the report's permissions on the tenant when it ran. `notAssessed` means the tenant had no assessment yet. `baselineNotFound` means the baseline it is compared against does not exist. `dataLoadFailed` means reading its data failed for another reason. `renderFailed` means the report could not be rendered in a requested format. `collationFailed` means it rendered but could not be added to the collated output. `other` is a reason this version does not name yet. More values may be added, so treat a value you do not know as `other`.",
+            "type": "string",
+            "x-extensible-enum": [
+              "tenantInaccessible",
+              "permissionDenied",
+              "notAssessed",
+              "baselineNotFound",
+              "dataLoadFailed",
+              "renderFailed",
+              "collationFailed",
+              "other"
+            ]
+          },
+          "reportType": {
+            "description": "The report type's key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "msTenantId",
+          "reportType",
+          "reason"
+        ],
+        "type": "object"
+      },
       "group": {
         "description": "A Microsoft Entra group of a tenant, read from Microsoft Graph",
         "properties": {
@@ -2689,6 +2721,13 @@
             "format": "date-time",
             "type": "string"
           },
+          "failedTenants": {
+            "description": "The tenants whose report the run left out, and why, for tenants where the API client holds the report type's run permissions (the tenant's licence is not checked here, unlike outputs). Empty while the run is running, and when it left none out. It is recorded just after the run's status, so it can be empty for a moment after the run finishes",
+            "items": {
+              "$ref": "#/components/schemas/failedTenant"
+            },
+            "type": "array"
+          },
           "outputCount": {
             "description": "The number of successful outputs. Null while running, or for a failed run with no outputs.",
             "minimum": 0,
@@ -2721,7 +2760,7 @@
             "type": "string"
           },
           "status": {
-            "description": "The run's status. completedWithErrors means at least one report failed to render, and failed means the run stopped with an error",
+            "description": "The run's status. completedWithErrors means at least one report failed to render, and failed means the run stopped with an error. A completed run can still have left tenants out: see failedTenants",
             "enum": [
               "pending",
               "running",
@@ -2749,7 +2788,8 @@
           "createdAt",
           "startedAt",
           "completedAt",
-          "outputCount"
+          "outputCount",
+          "failedTenants"
         ],
         "type": "object"
       },
@@ -2819,6 +2859,13 @@
       "reportRunOutputList": {
         "description": "The rendered outputs of a report run",
         "properties": {
+          "failedTenants": {
+            "description": "The tenants whose report the run left out, and why, for the same tenants as outputs. A tenant listed here is missing an output in at least one requested format, or is missing from the collated output",
+            "items": {
+              "$ref": "#/components/schemas/failedTenant"
+            },
+            "type": "array"
+          },
           "outputs": {
             "description": "The run's outputs for tenants where the API client can run that report type and the tenant holds its licence. A collated output appears only when those tenants include every tenant the run targeted",
             "items": {
@@ -2828,7 +2875,8 @@
           }
         },
         "required": [
-          "outputs"
+          "outputs",
+          "failedTenants"
         ],
         "type": "object"
       },
@@ -5457,7 +5505,7 @@
     },
     "/v1/reports/runs/{reportRunId}/outputs": {
       "get": {
-        "description": "Lists the rendered outputs of a finished report run, for tenants where the API client can run that report type and the tenant holds its licence. The list includes a collated output only when those tenants include every tenant the run targeted",
+        "description": "Lists the rendered outputs of a finished report run, for tenants where the API client can run that report type and the tenant holds its licence. The list includes a collated output only when those tenants include every tenant the run targeted. failedTenants lists those tenants whose report the run left out, and why",
         "operationId": "listReportRunOutputs",
         "parameters": [
           {
@@ -8967,7 +9015,7 @@
     },
     "/v1/tenants/{msTenantId}/users/{userId}/password": {
       "post": {
-        "description": "Sets a new password for a tenant's Microsoft Entra user, and can require them to change it when they next sign in. inforcer never stores or logs the password. When Microsoft Entra reports a conflict, such as while it is still applying another change, this answers 409 with its reason as `detail`. When it refuses the reset because the user syncs from on-premises Active Directory, this answers 400 saying to change it there.",
+        "description": "Sets a new password for a tenant's Microsoft Entra user, and can require them to change it when they next sign in. inforcer never stores or logs the password. When Microsoft Entra reports a conflict, such as while it is still applying another change, this answers 409 with its reason as `detail`. When it refuses the reset because the user syncs from on-premises Active Directory, this answers 400 saying to change it there. When it does not allow inforcer to change the user at all, usually because the user holds an admin role, this answers 400 with its reason as `detail`.",
         "operationId": "resetTenantUserPassword",
         "parameters": [
           {

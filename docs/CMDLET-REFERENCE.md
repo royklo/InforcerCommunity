@@ -1248,7 +1248,7 @@ TDR data exists only for tenants with a TDR or TDR Trial licence; a TDR Prospect
 | Parameter | Type | Mandatory | Description |
 |-----------|------|-----------|-------------|
 | **Format** | String | No | `Raw` (default). |
-| **TenantId** | Object | No | Only threats in these tenants: Microsoft tenant ID (GUID) or tenant name. Leave it out to search every tenant; an empty value is refused (`InvalidTenantId`) and an empty pipeline returns nothing. Aliases: `ClientTenantId`, `MsTenantId`. Supports pipeline input by property name. |
+| **TenantId** | Object | No | Only threats in these tenants: Microsoft tenant ID (GUID) or tenant name. Leave it out to search every tenant; a `-TenantId` with only empty values is refused (`InvalidTenantId`), an empty value next to others is skipped, and an empty pipeline returns nothing. Aliases: `ClientTenantId`, `MsTenantId`. Supports pipeline input by property name. |
 | **ThreatId** | Guid | Yes (ById) | Return this threat, with its summary and IoCs. |
 | **Status** | String[] | No | `open`, `triaging`, `remediating`, `pendingReview`, `closed`. |
 | **Severity** | String[] | No | `info`, `medium`, `high`, `critical`. |
@@ -1312,7 +1312,7 @@ Retrieves the indicators (single detections, such as a sign-in through Tor) info
 | Parameter | Type | Mandatory | Description |
 |-----------|------|-----------|-------------|
 | **Format** | String | No | `Raw` (default). |
-| **TenantId** | Object | No | Only indicators in these tenants: Microsoft tenant ID (GUID) or tenant name. Leave it out to search every tenant; an empty value is refused (`InvalidTenantId`) and an empty pipeline returns nothing. Aliases: `ClientTenantId`, `MsTenantId`. Supports pipeline input by property name. |
+| **TenantId** | Object | No | Only indicators in these tenants: Microsoft tenant ID (GUID) or tenant name. Leave it out to search every tenant; a `-TenantId` with only empty values is refused (`InvalidTenantId`), an empty value next to others is skipped, and an empty pipeline returns nothing. Aliases: `ClientTenantId`, `MsTenantId`. Supports pipeline input by property name. |
 | **IndicatorId** | String | Yes (ById) | Return this indicator (opaque id, up to 4096 characters). |
 | **ThreatId** | Guid | No | Only the indicators behind this threat. |
 | **Severity** | String[] | No | `info`, `medium`, `high`, `critical`. |

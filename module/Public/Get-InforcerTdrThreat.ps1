@@ -23,8 +23,8 @@ function Get-InforcerTdrThreat {
 
     .PARAMETER TenantId
         Only threats in these tenants: Microsoft tenant ID (GUID) or tenant name. Supports pipeline input;
-        piped tenants are searched in one request. Leave it out to search every tenant; an empty value is
-        refused (InvalidTenantId) and an empty pipeline returns nothing.
+        piped tenants are searched in one request. Leave it out to search every tenant; a -TenantId with only empty
+        values is refused (InvalidTenantId), an empty value next to others is skipped, and an empty pipeline returns nothing.
 
     .PARAMETER ThreatId
         Return this threat, with its summary and IoCs.

@@ -97,9 +97,18 @@ Describe 'Get-InforcerTdrThreat' {
         ($global:TdrCalls[0].Body | ConvertFrom-Json).msTenantIds | Should -Be @($script:T1, $script:T2)
     }
 
+    It 'skips an empty piped value next to a tenant, and searches only that tenant' {
+        Set-TdrSession
+        Set-TdrRoute { param($Uri, $Method, $Body) New-TdrResponse '{"threats":[],"continuationToken":null}' }
+        $null = [pscustomobject]@{ MsTenantId = '' }, [pscustomobject]@{ MsTenantId = $script:T1 } | Get-InforcerTdrThreat
+        $global:TdrCalls.Count | Should -Be 1
+        ($global:TdrCalls[0].Body | ConvertFrom-Json).msTenantIds | Should -Be @($script:T1)
+    }
+
     It 'never widens to every tenant on <Name>' -ForEach @(
         @{ Name = 'an empty -TenantId'; Call = { Get-InforcerTdrThreat -TenantId '' -ErrorVariable e -ErrorAction SilentlyContinue; $e }; ExpectError = $true }
         @{ Name = 'a $null -TenantId'; Call = { Get-InforcerTdrThreat -TenantId $null -ErrorVariable e -ErrorAction SilentlyContinue; $e }; ExpectError = $true }
+        @{ Name = 'a -TenantId of only empty values'; Call = { Get-InforcerTdrThreat -TenantId @('', $null) -ErrorVariable e -ErrorAction SilentlyContinue; $e }; ExpectError = $true }
         @{ Name = 'an empty pipeline'; Call = { @() | Where-Object { $false } | Get-InforcerTdrThreat }; ExpectError = $false }
     ) {
         Set-TdrSession
@@ -174,6 +183,7 @@ Describe 'Get-InforcerTdrIndicator' {
     It 'never widens to every tenant on <Name>' -ForEach @(
         @{ Name = 'an empty -TenantId'; Call = { Get-InforcerTdrIndicator -TenantId '' -ErrorVariable e -ErrorAction SilentlyContinue; $e }; ExpectError = $true }
         @{ Name = 'a $null -TenantId'; Call = { Get-InforcerTdrIndicator -TenantId $null -ErrorVariable e -ErrorAction SilentlyContinue; $e }; ExpectError = $true }
+        @{ Name = 'a -TenantId of only empty values'; Call = { Get-InforcerTdrIndicator -TenantId @('', $null) -ErrorVariable e -ErrorAction SilentlyContinue; $e }; ExpectError = $true }
         @{ Name = 'an empty pipeline'; Call = { @() | Where-Object { $false } | Get-InforcerTdrIndicator }; ExpectError = $false }
     ) {
         Set-TdrSession

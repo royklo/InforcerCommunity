@@ -16,7 +16,7 @@ function Get-InforcerTdrLog {
         inforcer searches at most 24 hours at a time and only the last 30 days. Without -DateFrom the
         cmdlet searches the last 24 hours; a longer range is searched in 24-hour steps, newest first.
         Every step and every page of 500 events is one search, and inforcer allows 20 searches per 5
-        minutes and 1000 a day for all your API clients together. Past that limit the cmdlet waits as
+        minutes and 1000 a day for all your API clients and AI apps (MCP) together. Past that limit the cmdlet waits as
         long as inforcer asks (at most 5 minutes, three times per search) and carries on, so a long
         range on a busy tenant can take a while: narrow it with -LogType, -UserPrincipalName or
         -MaxResults. Events are returned as they are found, so

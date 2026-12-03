@@ -4,7 +4,8 @@ function Set-InforcerTdrAutoContainment {
         Turns auto-containment on or off for a tenant and changes the settings that limit what it may do.
 
         Required API scope(s): none; the API-key (beta) API has no TDR endpoints.
-        Required permission: Threats, manage auto remediation (API client, tdr:auto_remediation:manage).
+        Required permission: Threats, manage auto remediation (API client, tdr:auto_remediation:manage;
+        the portal calls it TDR Auto-Remediation: Manage, and the built-in Engineer role lacks it).
 
     .DESCRIPTION
         PATCH /tenants/{msTenantId}/tdr/autoContainment. Only the parameters you pass change; the rest is

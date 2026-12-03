@@ -1231,6 +1231,8 @@ Use `| Select-Object *` to see all properties on any level.
 
 Retrieves the threats inforcer's threat detection and response (TDR) raised: incidents built from a user's indicators. Without `-ThreatId` it searches the threats open at any time in the date range, newest first, across the tenants you pass or every tenant the API client may view; without `-DateFrom`/`-DateTo` inforcer searches the last 7 days. Piped tenants are searched in one request. Threats spawned from another threat are not listed; read them with `-ThreatId`. With `-ThreatId` it returns one threat plus its AI-written `summary` (Markdown) and `iocs`, each with the `indicatorId` for `Get-InforcerTdrIndicator -IndicatorId`. Needs a login with an API client; with an API key it stops with `RequiresApiClient`. A tenant needs a TDR licence.
 
+TDR data exists only for tenants with a TDR or TDR Trial licence; a TDR Prospecting tenant is not available through the API, so it is never returned.
+
 <details>
 <summary>Endpoints, permissions and schemas</summary>
 
@@ -1355,7 +1357,7 @@ MsTenantId        : 00000000-0000-0000-0000-000000000001
 
 Searches the raw log events inforcer's threat detection and response collected from one tenant, newest first: Microsoft Entra interactive user sign-ins, service principal sign-ins and directory audits, and Microsoft 365 audit events (non-interactive user sign-ins are not included). Every event carries the fields all logs share, plus one object named after its `logType` with the rest. Needs a login with an API client (`Connect-Inforcer -ClientId -ClientSecret`); an API-key login stops with `RequiresApiClient`.
 
-inforcer searches at most 24 hours at a time and only the last 30 days. Without `-DateFrom` the cmdlet searches the last 24 hours; a longer range is searched in 24-hour steps, newest first. Every step and every page of 500 events is one search, and inforcer allows 20 searches per 5 minutes and 1000 a day for all your API clients together. Past that limit the cmdlet waits as long as inforcer asks (at most 5 minutes, three times per search) and carries on, so a long range can take a while: narrow it with `-LogType`, `-UserPrincipalName` or `-MaxResults`. Events are returned as they are found, so `Select-Object -First` stops the search early. A search that fails ends the cmdlet; the events found until then are already returned (as JSON they come as one array at the end, which `-ErrorAction Stop` does not reach).
+inforcer searches at most 24 hours at a time and only the last 30 days. Without `-DateFrom` the cmdlet searches the last 24 hours; a longer range is searched in 24-hour steps, newest first. Every step and every page of 500 events is one search, and inforcer allows 20 searches per 5 minutes and 1000 a day for all your API clients and AI apps (MCP) together. Past that limit the cmdlet waits as long as inforcer asks (at most 5 minutes, three times per search) and carries on, so a long range can take a while: narrow it with `-LogType`, `-UserPrincipalName` or `-MaxResults`. Events are returned as they are found, so `Select-Object -First` stops the search early. A search that fails ends the cmdlet; the events found until then are already returned (as JSON they come as one array at the end, which `-ErrorAction Stop` does not reach).
 
 > **Personal data:** the events hold user names, UPNs, IP addresses, locations and what each user did. See [Personal data](#personal-data).
 
@@ -1478,6 +1480,8 @@ updatedBy  : SIEM integration
 ## Set-InforcerTdrAutoContainment
 
 Turns auto-containment on or off for a tenant and changes the settings that limit what it may do. Only the parameters you pass change; the rest is kept. Turning it on lets inforcer act on the tenant by itself, such as blocking a user's sign-in, so the cmdlet asks for confirmation by default (`-Confirm:$false` skips it; `-WhatIf` shows the change without making it). On a tenant where auto-containment was never set up, passing any setting sets it up and it stays off unless you also pass `-Enabled $true`; `-Enabled $true` alone there is refused (409), so it is never turned on with settings nobody chose. Settings left out then take their defaults: severity `critical` and every list empty. Returns the tenant's auto-containment after the change. Needs a login with an API client; with an API key it stops with `RequiresApiClient`.
+
+Needs the **TDR Auto-Remediation: Manage** permission (`tdr:auto_remediation:manage`); inforcer's built-in Engineer role does not include it.
 
 <details>
 <summary>Endpoints, permissions and schemas</summary>

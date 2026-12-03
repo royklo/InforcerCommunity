@@ -689,9 +689,9 @@ Describe 'Credentials after a network failure' {
     ) {
         $secret = 'secret-' + [guid]::NewGuid().ToString('N')
         Set-UnreachableSession -Beta:$Beta -NeedsToken:$NeedsToken -Secret $secret
-        $before = $global:Error.Count
+        $global:Error.Clear()
         $ev = @(& $Call)
-        $global:Error.Count | Should -BeGreaterThan $before -Because 'the transport error must have happened'
+        $global:Error.Count | Should -BeGreaterThan 0 -Because 'the transport error must have happened'
         Get-ErrorDumpText $global:Error | Should -Not -Match $secret
         Get-ErrorDumpText $ev | Should -Not -Match $secret
         if ($ErrorId) {

@@ -18,6 +18,10 @@
       * No filter support: server ignores ?status=, ?since=, ?limit=, etc. Filtering happens
         in this cmdlet.
 
+    With an API client each run carries failedTenants: the tenants the run left out, each with
+    tenantId, reportType and reason. It is empty while the run is running and can stay empty for a
+    moment after it finishes.
+
     Polling and outputs embedding are opt-in: -Wait polls the outputs endpoint (which 404s
     until terminal, then 200s — bypasses the list-endpoint lag); -IncludeOutputs fetches
     /runs/{id}/outputs once per returned run and attaches the outputs array.
@@ -124,7 +128,9 @@ if ($Wait.IsPresent -and -not $PSBoundParameters.ContainsKey('RunId')) {
 }
 
 # --- Optional polling stage (uses outputs endpoint to bypass list-endpoint lag) ---
+$polledTerminal = $false
 $polledOutputs = $null
+$polledFailedTenants = $null
 if ($Wait.IsPresent) {
     Write-Verbose "Polling run $RunId until terminal (timeout: ${TimeoutSeconds}s)..."
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
@@ -137,7 +143,9 @@ if ($Wait.IsPresent) {
             return
         }
         if ($probe.IsTerminal) {
+            $polledTerminal = $true
             $polledOutputs = $probe.Outputs
+            $polledFailedTenants = $probe.FailedTenants
             $polledOutputsByRunId[$RunId.ToString()] = $polledOutputs
             break
         }
@@ -176,7 +184,7 @@ if ($PSBoundParameters.ContainsKey('RunId')) {
     }
     $runs = $matched.ToArray()
     if ($runs.Count -eq 0) {
-        if ($polledOutputs) {
+        if ($polledTerminal) {
             # Polling confirmed the run is terminal, but the list endpoint hasn't caught up.
             Write-Warning "Run $RunId is terminal but not yet visible in GET /reports/runs (4-minute propagation lag). Returning a synthesized record with outputs embedded."
             $runs = @([PSCustomObject]@{
@@ -184,6 +192,7 @@ if ($PSBoundParameters.ContainsKey('RunId')) {
                 status  = 'completed'
                 outputs = @($polledOutputs)
             })
+            if ($null -ne $polledFailedTenants) { $runs[0] | Add-Member -NotePropertyName 'failedTenants' -NotePropertyValue @($polledFailedTenants) }
         } elseif ($IncludeOutputs.IsPresent) {
             # -IncludeOutputs without -Wait: try a one-shot outputs probe to bypass the list-endpoint lag.
             try {
@@ -199,6 +208,7 @@ if ($PSBoundParameters.ContainsKey('RunId')) {
                     status  = 'completed'
                     outputs = @($probe.Outputs)
                 })
+                if ($null -ne $probe.FailedTenants) { $runs[0] | Add-Member -NotePropertyName 'failedTenants' -NotePropertyValue @($probe.FailedTenants) }
             } else {
                 Write-Warning "Run $RunId is not yet terminal and not in GET /reports/runs. Try -Wait, or retry once the run completes."
                 return
@@ -207,18 +217,20 @@ if ($PSBoundParameters.ContainsKey('RunId')) {
             Write-Warning "Run $RunId not found in GET /reports/runs. The list endpoint has a ~4-minute propagation lag; for fresh runs, pass -IncludeOutputs (or -Wait) to bypass via the outputs endpoint."
             return
         }
-    } elseif ($polledOutputs) {
-        # Attach polled outputs to the (single) matching run.
+    } elseif ($polledTerminal) {
+        # Attach polled outputs to the (single) matching run; the outputs endpoint's failedTenants is
+        # current, the list record's can still be empty right after the run finished.
         foreach ($r in $runs) {
             if (-not $r.PSObject.Properties['outputs']) {
                 $r | Add-Member -NotePropertyName 'outputs' -NotePropertyValue @($polledOutputs) -Force
             }
+            if ($null -ne $polledFailedTenants) { $r | Add-Member -NotePropertyName 'failedTenants' -NotePropertyValue @($polledFailedTenants) -Force }
         }
     }
 }
 
 # --- Optionally embed outputs for every returned run ---
-if ($IncludeOutputs.IsPresent -and -not $polledOutputs) {
+if ($IncludeOutputs.IsPresent -and -not $polledTerminal) {
     foreach ($r in $runs) {
         $idProp = $r.PSObject.Properties['runId']
         if (-not $idProp) { $idProp = $r.PSObject.Properties['id'] }
@@ -234,6 +246,7 @@ if ($IncludeOutputs.IsPresent -and -not $polledOutputs) {
         try {
             $probe = Test-InforcerReportRunTerminal -RunId $idGuid -ErrorAction Stop
             if ($probe.IsTerminal) {
+                if ($null -ne $probe.FailedTenants) { $r | Add-Member -NotePropertyName 'failedTenants' -NotePropertyValue @($probe.FailedTenants) -Force }
                 if (-not $r.PSObject.Properties['outputs']) {
                     $r | Add-Member -NotePropertyName 'outputs' -NotePropertyValue @($probe.Outputs) -Force
                 } else {

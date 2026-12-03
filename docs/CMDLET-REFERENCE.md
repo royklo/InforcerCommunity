@@ -858,7 +858,7 @@ When the manager could not be changed but the other changes were saved (HTTP 502
 | **RemoveInboxRule** | String[] | No | Ids from `mailbox.inboxRules`; rules with `deletable` false fail. |
 | **RemoveAllInboxRules** | Switch | No | Removes every rule Exchange can remove (the junk filter and similar stay). |
 | **AllowMailApp**, **BlockMailApp** | String[] | No | Mail apps to allow or block: `OutlookWeb` (also the new Outlook for Windows), `OutlookDesktop` (classic Outlook for Windows), `OutlookMac`, `ExchangeWebServices`, `Imap`, `Pop`, `OutlookApp` (iOS and Android), `OtherMailApps` (Exchange ActiveSync). Sent as one change; apps not named keep their setting. A tenant-wide policy can still block an allowed app. The same app in both stops with `ConflictingMailApp`. |
-| **Password** | SecureString | No | A new password. It must meet the tenant's password policy. Refused for a user synced from on-premises Active Directory. |
+| **Password** | SecureString | No | A new password. It must meet the tenant's password policy. Refused for a user synced from on-premises Active Directory, and for a user Microsoft Entra does not let inforcer change (usually one with an admin role). |
 | **ForceChangePasswordNextSignIn** | Bool | No | Whether the user must change the new password at the next sign-in. Default: `$true`. Only with `-Password`; on its own it stops with `PasswordRequired`. |
 | **RemoveAuthenticationMethod** | String[] | No | Ids of registered sign-in methods to delete, from `authenticationMethods` of `Get-InforcerUser -IncludeAuthenticationMethods`. Only methods with `deletable` true. |
 | **ResetMfa** | Switch | No | Deletes every deletable sign-in method, so the user must register MFA again. The password is kept. |
@@ -1641,6 +1641,8 @@ Parameters     : report-period
 
 Queues one or more inforcer reports, polls the outputs endpoint until each run is terminal, and saves the outputs to disk. Use `-NoWait` to return immediately, or `-NoSave` to poll without downloading.
 
+With client credentials, every tenant a run left out (an output missing in a requested format, or missing from the collated output) gets a warning with its report type and the API's reason, for example `Run <id> left out tenant <guid> for report ActiveUserCount: notAssessed.` Reasons: `tenantInaccessible`, `permissionDenied`, `notAssessed`, `baselineNotFound`, `dataLoadFailed`, `renderFailed`, `collationFailed`, `other` (more may be added).
+
 Saving follows the [download rules](#download-rules) of `Save-InforcerReportOutput`: existing files are never overwritten. With client credentials a numeric `-TenantId` fails with an error that says to pass the Microsoft tenant ID (GUID) or tenant name (ErrorId `TenantResolutionFailed` here; the other cmdlets use `InvalidTenantId`).
 
 <details>
@@ -1737,6 +1739,8 @@ RunId : 00000000-0000-0000-0000-000000000009
 ## Get-InforcerReportRun
 
 Lists report runs from the inforcer Reports API. The list endpoint has a ~4-minute propagation lag for fresh runs and a server-side 500-item / 7-day cap; use `-Wait` with `-RunId` to bypass the lag by polling the outputs endpoint directly.
+
+With client credentials each run carries `failedTenants`: the tenants the run left out, each with `tenantId`, `reportType` and `reason`. It is empty while the run is running and can stay empty for a moment after the run finishes.
 
 <details>
 <summary>Endpoints, permissions and schemas</summary>

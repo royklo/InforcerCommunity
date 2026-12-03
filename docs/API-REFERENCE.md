@@ -1766,7 +1766,7 @@ An indicator (one detection), from `POST /v1/tdr/indicators/search` (in `indicat
 <details>
 <summary>Show details</summary>
 
-A log event inforcer's threat detection and response collected from a tenant, from `POST /v1/tdr/logs/search` (in `events`). `Get-InforcerTdrLog` returns it unchanged. The fields every log shares are on the event; the rest are in the one object named after its `logType`.
+A log event inforcer's threat detection and response collected from a tenant, from `POST /v1/tdr/logs/search` (in `events`). `Get-InforcerTdrLog` returns it unchanged. The fields every log shares are on the event; the rest are in the one object named after its `logType`, or in `signIn` for a `nonInteractiveSignIn`.
 
 | Property | Type | Description |
 |----------|------|-------------|

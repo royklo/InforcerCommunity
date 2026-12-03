@@ -310,7 +310,9 @@ Describe 'Get-InforcerTdrLog' {
         Set-TdrSession
         Set-TdrRoute { param($Uri, $Method, $Body) New-TdrResponse '{"events":[],"continuationToken":null}' }
         $null = Get-InforcerTdrLog -TenantId $script:T1 -LogType nonInteractiveSignIn -UserPrincipalName 'jo@contoso.com'
-        ($global:TdrCalls[0].Body | ConvertFrom-Json).logType | Should -Be 'nonInteractiveSignIn'
+        $b = $global:TdrCalls[0].Body | ConvertFrom-Json
+        $b.logType | Should -Be 'nonInteractiveSignIn'
+        $b.userPrincipalName | Should -Be 'jo@contoso.com'
     }
 
     It 'searches a longer range in 24-hour steps, newest first, under <Culture>' -ForEach @(@{ Culture = 'en-US' }, @{ Culture = 'th-TH' }, @{ Culture = 'da-DK' }) {

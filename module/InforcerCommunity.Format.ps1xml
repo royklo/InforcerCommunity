@@ -852,11 +852,11 @@
               <ListItem><Label>LogType</Label><PropertyName>logType</PropertyName></ListItem>
               <ListItem>
                 <Label>Actor</Label>
-                <ScriptBlock>$d = $_.($_.logType); @($d.userPrincipalName, $d.servicePrincipalName, $d.actor) | Where-Object { $_ } | Select-Object -First 1</ScriptBlock>
+                <ScriptBlock>$d = if ($_.logType -eq 'nonInteractiveSignIn') { $_.signIn } else { $_.($_.logType) }; @($d.userPrincipalName, $d.servicePrincipalName, $d.actor) | Where-Object { $_ } | Select-Object -First 1</ScriptBlock>
               </ListItem>
               <ListItem>
                 <Label>Activity</Label>
-                <ScriptBlock>$d = $_.($_.logType); if ($d.operation) { $d.operation } elseif ($_.logType -eq 'signIn') { "Sign-in to $($d.appName)" } elseif ($_.logType -eq 'servicePrincipalSignIn') { "Sign-in to $($d.resourceName)" }</ScriptBlock>
+                <ScriptBlock>$d = if ($_.logType -eq 'nonInteractiveSignIn') { $_.signIn } else { $_.($_.logType) }; if ($d.operation) { $d.operation } elseif ($_.logType -in 'signIn', 'nonInteractiveSignIn') { "Sign-in to $($d.appName)" } elseif ($_.logType -eq 'servicePrincipalSignIn') { "Sign-in to $($d.resourceName)" }</ScriptBlock>
               </ListItem>
               <ListItem><Label>Result</Label><PropertyName>result</PropertyName></ListItem>
               <ListItem>

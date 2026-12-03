@@ -306,6 +306,13 @@ Describe 'Get-InforcerTdrLog' {
         $b.pageSize | Should -Be 20
     }
 
+    It 'searches non-interactive sign-ins' {
+        Set-TdrSession
+        Set-TdrRoute { param($Uri, $Method, $Body) New-TdrResponse '{"events":[],"continuationToken":null}' }
+        $null = Get-InforcerTdrLog -TenantId $script:T1 -LogType nonInteractiveSignIn -UserPrincipalName 'jo@contoso.com'
+        ($global:TdrCalls[0].Body | ConvertFrom-Json).logType | Should -Be 'nonInteractiveSignIn'
+    }
+
     It 'searches a longer range in 24-hour steps, newest first, under <Culture>' -ForEach @(@{ Culture = 'en-US' }, @{ Culture = 'th-TH' }, @{ Culture = 'da-DK' }) {
         $saved = [cultureinfo]::CurrentCulture
         try {
@@ -490,11 +497,13 @@ Describe 'Get-InforcerTdrLog' {
             @{ Time = $script:End.AddHours(-2); Json = '{"id":"b","logType":"servicePrincipalSignIn","eventTime":"' + (& $script:Stamp $script:End.AddHours(-2)) + '","simulated":false,"result":"success","servicePrincipalSignIn":{"servicePrincipalName":"Backup app","resourceName":"Example Graph"}}' }
             @{ Time = $script:End.AddHours(-3); Json = '{"id":"c","logType":"directoryAudit","eventTime":"' + (& $script:Stamp $script:End.AddHours(-3)) + '","simulated":false,"result":"success","directoryAudit":{"actor":"admin@contoso.com","operation":"Add member to role"}}' }
             @{ Time = $script:End.AddHours(-4); Json = '{"id":"d","logType":"m365Audit","eventTime":"' + (& $script:Stamp $script:End.AddHours(-4)) + '","simulated":false,"result":"success","m365Audit":{"userPrincipalName":"sam@contoso.com","operation":"New-InboxRule"}}' }
+            @{ Time = $script:End.AddHours(-5); Json = '{"id":"e","logType":"nonInteractiveSignIn","eventTime":"' + (& $script:Stamp $script:End.AddHours(-5)) + '","simulated":false,"result":"success","signIn":{"userPrincipalName":"kim@contoso.com","appName":"Sync App"}}' }
         )
         Set-TdrRoute $script:LogRoute
         $text = Get-InforcerTdrLog -TenantId $script:T1 -DateFrom $script:End.AddHours(-12) -DateTo $script:End | Out-String -Width 200
         foreach ($line in 'Actor\s+: jo@contoso\.com', 'Activity\s+: Sign-in to Example App', 'Actor\s+: Backup app', 'Activity\s+: Sign-in to Example Graph',
-            'Actor\s+: admin@contoso\.com', 'Activity\s+: Add member to role', 'Actor\s+: sam@contoso\.com', 'Activity\s+: New-InboxRule') { $text | Should -Match $line }
+            'Actor\s+: admin@contoso\.com', 'Activity\s+: Add member to role', 'Actor\s+: sam@contoso\.com', 'Activity\s+: New-InboxRule',
+            'Actor\s+: kim@contoso\.com', 'Activity\s+: Sign-in to Sync App') { $text | Should -Match $line }
     }
 
     It 'searches piped tenants one after the other' {

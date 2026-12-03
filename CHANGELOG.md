@@ -11,7 +11,7 @@ Read threats and their logs and manage auto-containment with an API client (clie
 ### Features
 
 - **`Get-InforcerTdrThreat`** and **`Get-InforcerTdrIndicator`** read inforcer's threat detection and response: threats with their AI summary and indicators, and indicators over any date range.
-- **`Get-InforcerTdrLog`** searches the sign-in and audit log events inforcer collected from a tenant, up to 30 days back: user sign-ins, service principal sign-ins, directory audits and Microsoft 365 audit events.
+- **`Get-InforcerTdrLog`** searches the sign-in and audit log events inforcer collected from a tenant, up to 30 days back: interactive and non-interactive user sign-ins, service principal sign-ins, directory audits and Microsoft 365 audit events.
 - **`Get-InforcerTdrAutoContainment`** and **`Set-InforcerTdrAutoContainment`** read and change a tenant's auto-containment: whether inforcer may act on threats by itself, at which severity, with which actions and on which accounts. Changing it asks for confirmation.
 
 ## [1.2.2] - 2026-12-03

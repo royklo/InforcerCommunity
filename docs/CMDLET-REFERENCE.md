@@ -1355,7 +1355,7 @@ MsTenantId        : 00000000-0000-0000-0000-000000000001
 
 ## Get-InforcerTdrLog
 
-Searches the raw log events inforcer's threat detection and response collected from one tenant, newest first: Microsoft Entra interactive user sign-ins, service principal sign-ins and directory audits, and Microsoft 365 audit events (non-interactive user sign-ins are not included). Every event carries the fields all logs share, plus one object named after its `logType` with the rest. Needs a login with an API client (`Connect-Inforcer -ClientId -ClientSecret`); an API-key login stops with `RequiresApiClient`.
+Searches the raw log events inforcer's threat detection and response collected from one tenant, newest first: Microsoft Entra interactive and non-interactive user sign-ins, service principal sign-ins and directory audits, and Microsoft 365 audit events. Every event carries the fields all logs share, plus one object named after its `logType` with the rest (a `nonInteractiveSignIn` keeps them in `signIn`). Needs a login with an API client (`Connect-Inforcer -ClientId -ClientSecret`); an API-key login stops with `RequiresApiClient`.
 
 inforcer searches at most 24 hours at a time and only the last 30 days. Without `-DateFrom` the cmdlet searches the last 24 hours; a longer range is searched in 24-hour steps, newest first. Every step and every page of 500 events is one search, and inforcer allows 20 searches per 5 minutes and 1000 a day for all your API clients and AI apps (MCP) together. Past that limit the cmdlet waits as long as inforcer asks (at most 5 minutes, three times per search) and carries on, so a long range can take a while: narrow it with `-LogType`, `-UserPrincipalName` or `-MaxResults`. Events are returned as they are found, so `Select-Object -First` stops the search early. A search that fails ends the cmdlet; the events found until then are already returned (as JSON they come as one array at the end, which `-ErrorAction Stop` does not reach).
 
@@ -1377,7 +1377,7 @@ inforcer searches at most 24 hours at a time and only the last 30 days. Without 
 |-----------|------|-----------|-------------|
 | **Format** | String | No | `Raw` (default). |
 | **TenantId** | Object | Yes | Microsoft tenant ID (GUID) or tenant name. Aliases: `ClientTenantId`, `MsTenantId`. Supports pipeline input by property name; piped tenants are searched one after the other. |
-| **LogType** | String | No | `signIn`, `servicePrincipalSignIn`, `directoryAudit`, `m365Audit`, or `all` (default) for every log together. |
+| **LogType** | String | No | `signIn` (interactive user sign-ins), `nonInteractiveSignIn` (sign-ins an app made on the user's behalf), `servicePrincipalSignIn`, `directoryAudit`, `m365Audit`, or `all` (default) for every log together. |
 | **UserPrincipalName** | String | No | Only events of this user: the user who signed in, or who acted in an audit event. Matched whole, without regard to case. Not allowed with `-LogType servicePrincipalSignIn` (`UserPrincipalNameNotAllowed`). |
 | **IncludeSimulated** | Switch | No | Also return the events a threat simulation wrote, which are not real activity. Each event says whether it is `simulated`. |
 | **DateFrom** | DateTime | No | Events at or after this time, at most 30 days ago (`InvalidDateRange` when older). Default: 24 hours before `-DateTo`. A longer range costs at least one search per 24 hours. inforcer refuses a search from 30 days ago or older, so the cmdlet searches from 30 days ago plus 20 minutes at the earliest (a search can be resent after waits on the search limit). |
@@ -1422,7 +1422,7 @@ Id            : 00000000-0000-0000-0000-0000000000e1
 MsTenantId    : 00000000-0000-0000-0000-000000000001
 ```
 
-`Actor` and `Activity` are only shown, not properties: they come from the object named after the log type (`signIn`, `servicePrincipalSignIn`, `directoryAudit` or `m365Audit`), which holds the rest of the fields (`| Select-Object *`, or `$_.signIn`). `ResultDetails`, `IpAddress`, `Country` and `City` show only when set. An `Id` is not unique: a sign-in and its Microsoft 365 audit event share one.
+`Actor` and `Activity` are only shown, not properties: they come from the object named after the log type (`signIn`, `servicePrincipalSignIn`, `directoryAudit` or `m365Audit`; `signIn` also for a `nonInteractiveSignIn`), which holds the rest of the fields (`| Select-Object *`, or `$_.signIn`). `ResultDetails`, `IpAddress`, `Country` and `City` show only when set. An `Id` is not unique: a sign-in and its Microsoft 365 audit event share one.
 
 </details>
 

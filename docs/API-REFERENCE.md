@@ -222,7 +222,7 @@ The permission names below are the ones the portal shows (feature and grant). **
 | Assess / Reports | Write: All (3 grants) | `/v1/reports/types`, `/v1/reports/runs`, `/v1/reports/runs/{reportRunId}/outputs`, `/v1/reports/runs/{reportRunId}/outputs/{outputId}` | unconfirmed (which of the 3 grants gates which route) |
 | Configure / Activity | Read | `/v1/auditEvents/types`, `/v1/auditEvents/search` | unconfirmed |
 | Copilot Manager / Copilot Manager | Write: Manage | none in the current spec; the module does not use it | n/a |
-| TDR / Threats | Read: View (incidents) | `/v1/tdr/ping`, `/v1/tenants/{msTenantId}/tdr/ping`, `POST /v1/tdr/threats/search`, `/v1/tdr/threats/{threatId}` | the spec names `tdr:incidents:view`; portal grant name unconfirmed |
+| TDR / Threats | Read: View (incidents) | `POST /v1/tdr/threats/search`, `/v1/tdr/threats/{threatId}` | the spec names `tdr:incidents:view`; portal grant name unconfirmed |
 | TDR / Threats | Read: View (indicators) | `POST /v1/tdr/indicators/search`, `/v1/tdr/indicators/{indicatorId}` | the spec names `tdr:indicators:view`; portal grant name unconfirmed |
 | TDR / Threats | Read: View (events) | `POST /v1/tdr/logs/search` | the spec names `tdr:events:view`; portal grant name unconfirmed |
 | TDR / Auto remediation | Read: View, Write: Manage | `/v1/tenants/{msTenantId}/tdr/autoContainment` (GET: view, PATCH: manage) | the spec names `tdr:auto_remediation:view` and `tdr:auto_remediation:manage`; the portal calls the manage grant **TDR Auto-Remediation: Manage**, and the built-in Engineer role does not include it |
@@ -410,7 +410,6 @@ Every path in the v1 spec, its beta equivalent and the module cmdlet. The module
 | `/v1/tenants/{msTenantId}/groups/{groupId}` | GET | `/beta/tenants/{tenantId}/groups/{groupId}` | `Get-InforcerGroup -Group` |
 | `/v1/tenants/{msTenantId}/groups/{groupId}/members` | GET (`continuationToken`) | none (v1 only) | `Get-InforcerGroup -Group` (attached as members) |
 | `/v1/tenants/{msTenantId}/groups/{groupId}/members` | POST (204) | none (v1 only) | `Set-InforcerGroup` |
-| `/v1/tdr/ping`, `/v1/tenants/{msTenantId}/tdr/ping` | GET (`{ "status": "ok" }`) | none (v1 only) | not used (reachability checks for TDR, no data) |
 | `/v1/tdr/threats/search` | POST (`msTenantIds`, `statuses`, `severities`, `verdicts`, `dateFrom`, `dateTo`, `pageSize`, `continuationToken`) | none (v1 only) | `Get-InforcerTdrThreat` |
 | `/v1/tdr/threats/{threatId}` | GET | none (v1 only) | `Get-InforcerTdrThreat -ThreatId` |
 | `/v1/tdr/indicators/search` | POST (`msTenantIds`, `threatId`, `severities`, `alertTypes`, `dateFrom` and `dateTo` required, `pageSize`, `continuationToken`) | none (v1 only) | `Get-InforcerTdrIndicator` |
@@ -680,10 +679,6 @@ Body: [GroupMembersChange](#groupmemberschange).
 
 inforcer's threat detection and response (TDR) raises **indicators** (single detections, such as a sign-in through Tor) and groups a user's indicators into **threats** (incidents), and keeps the sign-in and audit **log events** it collected from the tenant. The beta API has no equivalent, so the `Get-InforcerTdr*` and `Set-InforcerTdr*` cmdlets need an API client; an API-key login stops with `RequiresApiClient`. A tenant needs a TDR or TDR Trial licence; a TDR Prospecting tenant is not available through the API.
 
-#### `GET /v1/tdr/ping` and `GET /v1/tenants/{msTenantId}/tdr/ping`
-
-Reachability checks: `200 { "status": "ok" }` when the API client may view TDR incidents on at least one tenant, or, per tenant, when the tenant is in that scope and holds a TDR licence. They are in the spec but not among the seven routes of the TDR release note. No data; the module does not use them.
-
 #### `POST /v1/tdr/threats/search`
 
 The threats open at any time between `dateFrom` and `dateTo`, newest first, across `msTenantIds` or, without it, every tenant the client may view TDR incidents on. Every filter is optional: `dateTo` defaults to now and `dateFrom` to 7 days before `dateTo`; `statuses` (`open`, `triaging`, `remediating`, `pendingReview`, `closed`), `severities` (`info`, `medium`, `high`, `critical`) and `verdicts` (`remediated`, `falsePositive`, `acceptedRisk`, `merged`, `benign`) take up to 50 values, `msTenantIds` up to 1000. `pageSize` is 1–500 (default 100); send `continuationToken` with the same filters for the next page. Threats spawned from another threat are not listed; read them by id. `Get-InforcerTdrThreat` sends it.
@@ -722,7 +717,7 @@ The latest version of one indicator. The id is opaque (a search result's `id` or
 
 #### `POST /v1/tdr/logs/search`
 
-One tenant's raw log events between `dateFrom` and `dateTo`, newest first: Microsoft Entra interactive user sign-ins, service principal sign-ins and directory audits, and Microsoft 365 audit events. Non-interactive user sign-ins are not included. Body: `msTenantId`, `dateFrom` and `dateTo` (all three required; at most 24 hours apart, and `dateFrom` within the last 30 days), `logType` (`all`, the default, `signIn`, `servicePrincipalSignIn`, `directoryAudit` or `m365Audit`), `userPrincipalName` (the user who signed in or acted; matched whole, without regard to case; a `400` with `servicePrincipalSignIn`), `includeSimulated` (default `false`: events a threat simulation wrote are left out), `pageSize` (1 to 500, default 100) and `continuationToken`. `Get-InforcerTdrLog` sends it, once per 24 hours of the range and per page of 500.
+One tenant's raw log events between `dateFrom` and `dateTo`, newest first: Microsoft Entra interactive and non-interactive user sign-ins, service principal sign-ins and directory audits, and Microsoft 365 audit events. Body: `msTenantId`, `dateFrom` and `dateTo` (all three required; at most 24 hours apart, and `dateFrom` within the last 30 days), `logType` (`all`, the default, `signIn`, `nonInteractiveSignIn`, `servicePrincipalSignIn`, `directoryAudit` or `m365Audit`), `userPrincipalName` (the user who signed in or acted; matched whole, without regard to case; a `400` with `servicePrincipalSignIn`), `includeSimulated` (default `false`: events a threat simulation wrote are left out), `pageSize` (1 to 500, default 100) and `continuationToken`. `Get-InforcerTdrLog` sends it, once per 24 hours of the range and per page of 500.
 
 **Required API scope(s)**: not available with an API key (beta).
 **Required API client permission(s)**: Threats, view events (`tdr:events:view`)
@@ -1776,7 +1771,7 @@ A log event inforcer's threat detection and response collected from a tenant, fr
 | Property | Type | Description |
 |----------|------|-------------|
 | id | string | The event's id within TDR; opaque. Not unique: a sign-in and its Microsoft 365 audit event share one, and so can several Microsoft 365 audit events. |
-| logType | string | `signIn`, `servicePrincipalSignIn`, `directoryAudit` or `m365Audit`; more may be added. Names the object that holds the rest of the fields. |
+| logType | string | `signIn`, `nonInteractiveSignIn`, `servicePrincipalSignIn`, `directoryAudit` or `m365Audit`; more may be added. Names the object that holds the rest of the fields; a `nonInteractiveSignIn` keeps them in `signIn`. |
 | msTenantId | string (uuid) | The tenant. |
 | eventTime | string (date-time) | When the event happened. |
 | simulated | boolean | Written by a threat simulation, not real activity. |
@@ -1786,7 +1781,7 @@ A log event inforcer's threat detection and response collected from a tenant, fr
 | correlationId | string, nullable | The id Microsoft gives the events of one request or session. |
 | ipAddress | string, nullable | The IP address the sign-in or operation came from. |
 | country, region, city | string, nullable | Where the IP address is; `country` is an ISO 3166-1 alpha-2 code. |
-| signIn | object | Only when `logType` is `signIn` (an interactive user sign-in): `userPrincipalName`, `userId`, `userDisplayName`, `appId`, `appName`, `resourceName`, `interactive`, `userAgent`, `deviceOs`, `deviceCompliant`, `deviceManaged`, `conditionalAccessStatus`, `riskLevel`, `authenticationRequirement`. |
+| signIn | object | Only when `logType` is `signIn` (an interactive user sign-in) or `nonInteractiveSignIn` (one an app made on the user's behalf): `userPrincipalName`, `userId`, `userDisplayName`, `appId`, `appName`, `resourceName`, `interactive`, `userAgent`, `deviceOs`, `deviceCompliant`, `deviceManaged`, `conditionalAccessStatus`, `riskLevel`, `authenticationRequirement`. |
 | servicePrincipalSignIn | object | Only when `logType` is `servicePrincipalSignIn`: `servicePrincipalId`, `servicePrincipalName`, `appId`, `appName`, `resourceName`, `credentialType`. |
 | directoryAudit | object | Only when `logType` is `directoryAudit`: `operation` (such as `Add member to role`), `category`, `loggedByService`, `actor`, `actorType`, `actorDisplayName`, `actorAppId`, `targetName`, `targetType`. |
 | m365Audit | object | Only when `logType` is `m365Audit`: `operation` (such as `New-InboxRule` or `FileDownloaded`), `workload`, `userPrincipalName`, `userId`, `targetName`, `appId`, `appName`, `userAgent`, `siteUrl`. |

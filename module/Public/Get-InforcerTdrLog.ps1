@@ -8,10 +8,10 @@ function Get-InforcerTdrLog {
 
     .DESCRIPTION
         POST /tdr/logs/search: one tenant's log events in the date range, newest first. The logs are
-        Microsoft Entra interactive user sign-ins, service principal sign-ins and directory audits, and
-        Microsoft 365 audit events; non-interactive user sign-ins are not included. Every event carries
-        the fields all logs share, plus one object named after its logType (signIn,
-        servicePrincipalSignIn, directoryAudit or m365Audit) with the rest.
+        Microsoft Entra interactive and non-interactive user sign-ins, service principal sign-ins and
+        directory audits, and Microsoft 365 audit events. Every event carries the fields all logs share,
+        plus one object named after its logType (signIn, servicePrincipalSignIn, directoryAudit or
+        m365Audit) with the rest; a nonInteractiveSignIn keeps its fields in signIn.
 
         inforcer searches at most 24 hours at a time and only the last 30 days. Without -DateFrom the
         cmdlet searches the last 24 hours; a longer range is searched in 24-hour steps, newest first.
@@ -35,8 +35,9 @@ function Get-InforcerTdrLog {
         are searched one after the other.
 
     .PARAMETER LogType
-        Which log to search: signIn, servicePrincipalSignIn, directoryAudit, m365Audit, or all
-        (default) for every log together.
+        Which log to search: signIn (interactive user sign-ins), nonInteractiveSignIn (sign-ins an app
+        made on the user's behalf), servicePrincipalSignIn, directoryAudit, m365Audit, or all (default)
+        for every log together.
 
     .PARAMETER UserPrincipalName
         Only events of this user: the user who signed in, or who acted in an audit event. Matched
@@ -105,7 +106,7 @@ function Get-InforcerTdrLog {
         [object]$TenantId,
 
         [Parameter(Mandatory = $false)]
-        [ValidateSet('all', 'signIn', 'servicePrincipalSignIn', 'directoryAudit', 'm365Audit')]
+        [ValidateSet('all', 'signIn', 'nonInteractiveSignIn', 'servicePrincipalSignIn', 'directoryAudit', 'm365Audit')]
         [string]$LogType,
 
         [Parameter(Mandatory = $false)]

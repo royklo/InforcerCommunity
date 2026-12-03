@@ -1248,7 +1248,7 @@ TDR data exists only for tenants with a TDR or TDR Trial licence; a TDR Prospect
 | Parameter | Type | Mandatory | Description |
 |-----------|------|-----------|-------------|
 | **Format** | String | No | `Raw` (default). |
-| **TenantId** | Object | No | Only threats in these tenants: Microsoft tenant ID (GUID) or tenant name. Aliases: `ClientTenantId`, `MsTenantId`. Supports pipeline input by property name. |
+| **TenantId** | Object | No | Only threats in these tenants: Microsoft tenant ID (GUID) or tenant name. Leave it out to search every tenant; an empty value is refused (`InvalidTenantId`) and an empty pipeline returns nothing. Aliases: `ClientTenantId`, `MsTenantId`. Supports pipeline input by property name. |
 | **ThreatId** | Guid | Yes (ById) | Return this threat, with its summary and IoCs. |
 | **Status** | String[] | No | `open`, `triaging`, `remediating`, `pendingReview`, `closed`. |
 | **Severity** | String[] | No | `info`, `medium`, `high`, `critical`. |
@@ -1312,7 +1312,7 @@ Retrieves the indicators (single detections, such as a sign-in through Tor) info
 | Parameter | Type | Mandatory | Description |
 |-----------|------|-----------|-------------|
 | **Format** | String | No | `Raw` (default). |
-| **TenantId** | Object | No | Only indicators in these tenants: Microsoft tenant ID (GUID) or tenant name. Aliases: `ClientTenantId`, `MsTenantId`. Supports pipeline input by property name. |
+| **TenantId** | Object | No | Only indicators in these tenants: Microsoft tenant ID (GUID) or tenant name. Leave it out to search every tenant; an empty value is refused (`InvalidTenantId`) and an empty pipeline returns nothing. Aliases: `ClientTenantId`, `MsTenantId`. Supports pipeline input by property name. |
 | **IndicatorId** | String | Yes (ById) | Return this indicator (opaque id, up to 4096 characters). |
 | **ThreatId** | Guid | No | Only the indicators behind this threat. |
 | **Severity** | String[] | No | `info`, `medium`, `high`, `critical`. |
@@ -1448,7 +1448,7 @@ Retrieves whether auto-containment is on for a tenant, and the settings that lim
 |-----------|------|-----------|-------------|
 | **Format** | String | No | `Raw` (default). |
 | **TenantId** | Object | Yes | Microsoft tenant ID (GUID) or tenant name. Aliases: `ClientTenantId`, `MsTenantId`. Supports pipeline input by property name. |
-| **OutputType** | String | No | `PowerShellObject` (default) or `JsonObject` (Depth 100). |
+| **OutputType** | String | No | `PowerShellObject` (default) or `JsonObject` (Depth 100; one JSON array for piped tenants). |
 
 <details>
 <summary>Examples</summary>
@@ -1508,7 +1508,7 @@ Needs the **TDR Auto-Remediation: Manage** permission (`tdr:auto_remediation:man
 | **AllowedDeviceAction** | String[] | No | Actions it may take on devices: `isolateDevice`, `quarantineFile`, `fullScanClean`. `@()` allows none. |
 | **AllowedTarget** | String[] | No | Accounts it may act on: user principal name, object id or app id; a trailing `*` matches every value that starts with the rest. `@()` allows any account. At most 50. |
 | **DeniedTarget** | String[] | No | Accounts it must never act on, written as `-AllowedTarget`; these win over `-AllowedTarget`. At most 50. An empty list is `@()`; `$null` (for example an unset variable) is refused for every list, so it cannot clear one by accident. |
-| **OutputType** | String | No | `PowerShellObject` (default) or `JsonObject` (Depth 100). |
+| **OutputType** | String | No | `PowerShellObject` (default) or `JsonObject` (Depth 100; one JSON array for piped tenants). |
 
 <details>
 <summary>Examples</summary>

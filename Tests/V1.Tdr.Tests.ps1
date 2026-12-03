@@ -97,6 +97,18 @@ Describe 'Get-InforcerTdrThreat' {
         ($global:TdrCalls[0].Body | ConvertFrom-Json).msTenantIds | Should -Be @($script:T1, $script:T2)
     }
 
+    It 'never widens to every tenant on <Name>' -ForEach @(
+        @{ Name = 'an empty -TenantId'; Call = { Get-InforcerTdrThreat -TenantId '' -ErrorVariable e -ErrorAction SilentlyContinue; $e }; ExpectError = $true }
+        @{ Name = 'a $null -TenantId'; Call = { Get-InforcerTdrThreat -TenantId $null -ErrorVariable e -ErrorAction SilentlyContinue; $e }; ExpectError = $true }
+        @{ Name = 'an empty pipeline'; Call = { @() | Where-Object { $false } | Get-InforcerTdrThreat }; ExpectError = $false }
+    ) {
+        Set-TdrSession
+        Set-TdrRoute { param($Uri, $Method, $Body) New-TdrResponse '{"threats":[],"continuationToken":null}' }
+        $out = @(& $Call)
+        $global:TdrCalls.Count | Should -Be 0
+        if ($ExpectError) { $out[0].FullyQualifiedErrorId | Should -Match '^InvalidTenantId' } else { $out.Count | Should -Be 0 }
+    }
+
     It 'returns one threat with its summary and IoCs by id' {
         Set-TdrSession
         Set-TdrRoute { param($Uri, $Method, $Body) New-TdrResponse ($script:ThreatJson + ',"summary":"A **Tor** sign-in.","iocs":[{"iocId":"abc","indicatorId":"b3BhcXVlL2lkKz0="},{"iocId":"def","indicatorId":null}]}') }
@@ -157,6 +169,18 @@ Describe 'Get-InforcerTdrIndicator' {
         $from = ([datetime]$b.dateFrom).ToUniversalTime()
         ($to - $from).TotalDays | Should -Be 30
         ([datetime]::UtcNow - $to).TotalMinutes | Should -BeLessThan 5
+    }
+
+    It 'never widens to every tenant on <Name>' -ForEach @(
+        @{ Name = 'an empty -TenantId'; Call = { Get-InforcerTdrIndicator -TenantId '' -ErrorVariable e -ErrorAction SilentlyContinue; $e }; ExpectError = $true }
+        @{ Name = 'a $null -TenantId'; Call = { Get-InforcerTdrIndicator -TenantId $null -ErrorVariable e -ErrorAction SilentlyContinue; $e }; ExpectError = $true }
+        @{ Name = 'an empty pipeline'; Call = { @() | Where-Object { $false } | Get-InforcerTdrIndicator }; ExpectError = $false }
+    ) {
+        Set-TdrSession
+        Set-TdrRoute { param($Uri, $Method, $Body) New-TdrResponse '{"indicators":[],"continuationToken":null}' }
+        $out = @(& $Call)
+        $global:TdrCalls.Count | Should -Be 0
+        if ($ExpectError) { $out[0].FullyQualifiedErrorId | Should -Match '^InvalidTenantId' } else { $out.Count | Should -Be 0 }
     }
 
     It 'sends every filter and searches a range longer than 30 days in 30-day steps, newest first' {
@@ -582,6 +606,16 @@ Describe 'Get-InforcerTdrAutoContainment' {
         $j.msTenantId | Should -Be $script:T1
         $j.configured | Should -BeFalse
     }
+
+    It 'returns one JSON array for piped tenants' {
+        Set-TdrSession
+        Set-TdrRoute { param($Uri) New-TdrResponse $script:AcJson }
+        $out = @([pscustomobject]@{ msTenantId = $script:T1 }, [pscustomobject]@{ msTenantId = $script:T2 } | Get-InforcerTdrAutoContainment -OutputType JsonObject)
+        $out.Count | Should -Be 1
+        $j = $out[0] | ConvertFrom-Json
+        @($j).Count | Should -Be 2
+        $j[1].msTenantId | Should -Be $script:T2
+    }
     It 'needs an API client' {
         Set-TdrSession -Beta
         Set-TdrRoute { param($Uri) throw 'no call expected' }
@@ -620,6 +654,15 @@ Describe 'Set-InforcerTdrAutoContainment' {
         $global:TdrCalls[0].Body | Should -Be '{"settings":{"severityThreshold":"critical","allowedActions":[],"deniedTargets":["breakglass@contoso.com"]}}'
         $r.msTenantId | Should -Be $script:T1
         $r.configured | Should -BeTrue
+    }
+
+    It 'returns one JSON array for piped tenants' {
+        Set-TdrSession
+        Set-TdrRoute { param($Uri) New-TdrResponse '{"enabled":false,"configured":true,"settings":null,"updatedAt":null,"updatedBy":null}' }
+        $out = @([pscustomobject]@{ msTenantId = $script:T1 }, [pscustomobject]@{ msTenantId = $script:T2 } | Set-InforcerTdrAutoContainment -Enabled $false -OutputType JsonObject -Confirm:$false)
+        $global:TdrCalls.Count | Should -Be 2
+        $out.Count | Should -Be 1
+        (@($out[0] | ConvertFrom-Json)).msTenantId | Should -Be @($script:T1, $script:T2)
     }
     It 'sends enabled false on its own' {
         Set-TdrSession

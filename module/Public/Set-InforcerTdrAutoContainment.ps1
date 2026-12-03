@@ -47,7 +47,7 @@ function Set-InforcerTdrAutoContainment {
         The accounts it must never act on, written as -AllowedTarget. These win over -AllowedTarget. At most 50.
 
     .PARAMETER OutputType
-        PowerShellObject (default) or JsonObject. JSON output uses Depth 100.
+        PowerShellObject (default) or JsonObject. JSON output uses Depth 100; piped tenants give one JSON array.
 
     .EXAMPLE
         Set-InforcerTdrAutoContainment -TenantId 'Contoso' -SeverityThreshold critical -AllowedAction blockUser -DeniedTarget 'breakglass@contoso.com'
@@ -116,6 +116,8 @@ function Set-InforcerTdrAutoContainment {
         [string]$OutputType = 'PowerShellObject'
     )
 
+    begin { $pipedJson = [System.Collections.Generic.List[object]]::new() }
+
     process {
         if (-not (Test-InforcerSession)) {
             Write-Error -Message 'Not connected to Inforcer. Use Connect-Inforcer first.' -ErrorId 'NotConnected' -Category ConnectionError
@@ -159,6 +161,9 @@ function Set-InforcerTdrAutoContainment {
 
         $result = Invoke-InforcerApiRequest -Endpoint "/tenants/$resolvedTenantId/tdr/autoContainment" -Method PATCH -Body ($body | ConvertTo-Json -Depth 100 -Compress) -PreserveStructure
         if ($null -eq $result) { return }
+        if ($OutputType -eq 'JsonObject' -and $PSCmdlet.MyInvocation.ExpectingInput) { $pipedJson.Add((ConvertTo-InforcerTdrAutoContainment -Result $result -TenantId $resolvedTenantId)); return }
         ConvertTo-InforcerTdrAutoContainment -Result $result -TenantId $resolvedTenantId -OutputType $OutputType
     }
+
+    end { if ($pipedJson.Count) { ConvertTo-Json -InputObject @($pipedJson) -Depth 100 } }
 }

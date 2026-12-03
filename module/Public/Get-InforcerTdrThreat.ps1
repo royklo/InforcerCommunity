@@ -23,7 +23,8 @@ function Get-InforcerTdrThreat {
 
     .PARAMETER TenantId
         Only threats in these tenants: Microsoft tenant ID (GUID) or tenant name. Supports pipeline input;
-        piped tenants are searched in one request.
+        piped tenants are searched in one request. Leave it out to search every tenant; an empty value is
+        refused (InvalidTenantId) and an empty pipeline returns nothing.
 
     .PARAMETER ThreatId
         Return this threat, with its summary and IoCs.
@@ -122,6 +123,7 @@ function Get-InforcerTdrThreat {
 
     begin {
         $tenants = [System.Collections.Generic.List[string]]::new()
+        $tenantGiven = $false
         $ready = $false
         if (-not (Test-InforcerSession)) {
             Write-Error -Message 'Not connected yet. Please run Connect-Inforcer first.' -ErrorId 'NotConnected' -Category ConnectionError
@@ -136,6 +138,7 @@ function Get-InforcerTdrThreat {
 
     process {
         if (-not $ready) { return }
+        if ($PSBoundParameters.ContainsKey('TenantId')) { $tenantGiven = $true }
         foreach ($t in @($TenantId | Where-Object { $null -ne $_ -and "$_" -ne '' })) {
             try {
                 $tenants.Add((Resolve-InforcerTenantId -TenantId $t))
@@ -156,6 +159,12 @@ function Get-InforcerTdrThreat {
             if ($OutputType -eq 'JsonObject') { return $threat | ConvertTo-Json -Depth 100 }
             $threat.PSObject.TypeNames.Insert(0, 'InforcerCommunity.TdrThreat')
             return $threat
+        }
+
+        # An empty -TenantId or an empty pipeline must not widen the search to every tenant.
+        if (-not $tenants.Count -and ($tenantGiven -or $PSCmdlet.MyInvocation.ExpectingInput)) {
+            if ($tenantGiven) { Write-Error -Message 'TenantId is empty. Pass a Microsoft tenant ID (GUID) or a tenant name, or leave -TenantId out to search every tenant.' -ErrorId 'InvalidTenantId' -Category InvalidArgument }
+            return
         }
 
         $body = @{ pageSize = $(if ($MaxResults -gt 0 -and $MaxResults -lt 500) { $MaxResults } else { 500 }) }

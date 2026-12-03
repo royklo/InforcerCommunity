@@ -25,7 +25,8 @@ function Get-InforcerTdrIndicator {
 
     .PARAMETER TenantId
         Only indicators in these tenants: Microsoft tenant ID (GUID) or tenant name. Supports pipeline
-        input; piped tenants are searched in one request.
+        input; piped tenants are searched in one request. Leave it out to search every tenant; an empty
+        value is refused (InvalidTenantId) and an empty pipeline returns nothing.
 
     .PARAMETER IndicatorId
         Return this indicator. The id is opaque: pass it exactly as a search or a threat's iocs gave it.
@@ -124,6 +125,7 @@ function Get-InforcerTdrIndicator {
 
     begin {
         $tenants = [System.Collections.Generic.List[string]]::new()
+        $tenantGiven = $false
         $ready = $false
         if (-not (Test-InforcerSession)) {
             Write-Error -Message 'Not connected yet. Please run Connect-Inforcer first.' -ErrorId 'NotConnected' -Category ConnectionError
@@ -138,6 +140,7 @@ function Get-InforcerTdrIndicator {
 
     process {
         if (-not $ready) { return }
+        if ($PSBoundParameters.ContainsKey('TenantId')) { $tenantGiven = $true }
         foreach ($t in @($TenantId | Where-Object { $null -ne $_ -and "$_" -ne '' })) {
             try {
                 $tenants.Add((Resolve-InforcerTenantId -TenantId $t))
@@ -158,6 +161,12 @@ function Get-InforcerTdrIndicator {
             if ($OutputType -eq 'JsonObject') { return $indicator | ConvertTo-Json -Depth 100 }
             $indicator.PSObject.TypeNames.Insert(0, 'InforcerCommunity.TdrIndicator')
             return $indicator
+        }
+
+        # An empty -TenantId or an empty pipeline must not widen the search to every tenant.
+        if (-not $tenants.Count -and ($tenantGiven -or $PSCmdlet.MyInvocation.ExpectingInput)) {
+            if ($tenantGiven) { Write-Error -Message 'TenantId is empty. Pass a Microsoft tenant ID (GUID) or a tenant name, or leave -TenantId out to search every tenant.' -ErrorId 'InvalidTenantId' -Category InvalidArgument }
+            return
         }
 
         $to = if ($PSBoundParameters.ContainsKey('DateTo')) { $DateTo.ToUniversalTime() } else { [DateTime]::UtcNow }

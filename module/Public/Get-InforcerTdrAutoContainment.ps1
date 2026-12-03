@@ -24,7 +24,7 @@ function Get-InforcerTdrAutoContainment {
         The tenant: Microsoft tenant ID (GUID) or tenant name. Supports pipeline input.
 
     .PARAMETER OutputType
-        PowerShellObject (default) or JsonObject. JSON output uses Depth 100.
+        PowerShellObject (default) or JsonObject. JSON output uses Depth 100; piped tenants give one JSON array.
 
     .EXAMPLE
         Get-InforcerTdrAutoContainment -TenantId 'Contoso'
@@ -66,6 +66,8 @@ function Get-InforcerTdrAutoContainment {
         [string]$OutputType = 'PowerShellObject'
     )
 
+    begin { $pipedJson = [System.Collections.Generic.List[object]]::new() }
+
     process {
         if (-not (Test-InforcerSession)) {
             Write-Error -Message 'Not connected yet. Please run Connect-Inforcer first.' -ErrorId 'NotConnected' -Category ConnectionError
@@ -84,6 +86,9 @@ function Get-InforcerTdrAutoContainment {
 
         $result = Invoke-InforcerApiRequest -Endpoint "/tenants/$resolvedTenantId/tdr/autoContainment" -Method GET -PreserveStructure
         if ($null -eq $result) { return }
+        if ($OutputType -eq 'JsonObject' -and $PSCmdlet.MyInvocation.ExpectingInput) { $pipedJson.Add((ConvertTo-InforcerTdrAutoContainment -Result $result -TenantId $resolvedTenantId)); return }
         ConvertTo-InforcerTdrAutoContainment -Result $result -TenantId $resolvedTenantId -OutputType $OutputType
     }
+
+    end { if ($pipedJson.Count) { ConvertTo-Json -InputObject @($pipedJson) -Depth 100 } }
 }

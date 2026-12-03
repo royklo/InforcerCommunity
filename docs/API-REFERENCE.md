@@ -222,7 +222,7 @@ The permission names below are the ones the portal shows (feature and grant). **
 | Assess / Reports | Write: All (3 grants) | `/v1/reports/types`, `/v1/reports/runs`, `/v1/reports/runs/{reportRunId}/outputs`, `/v1/reports/runs/{reportRunId}/outputs/{outputId}` | unconfirmed (which of the 3 grants gates which route) |
 | Configure / Activity | Read | `/v1/auditEvents/types`, `/v1/auditEvents/search` | unconfirmed |
 | Copilot Manager / Copilot Manager | Write: Manage | none in the current spec; the module does not use it | n/a |
-| TDR / Threats | Read: View (incidents) | `POST /v1/tdr/threats/search`, `/v1/tdr/threats/{threatId}` | the spec names `tdr:incidents:view`; portal grant name unconfirmed |
+| TDR / Threats | Read: View (incidents) | `/v1/tdr/ping`, `/v1/tenants/{msTenantId}/tdr/ping`, `POST /v1/tdr/threats/search`, `/v1/tdr/threats/{threatId}` | the spec names `tdr:incidents:view`; portal grant name unconfirmed |
 | TDR / Threats | Read: View (indicators) | `POST /v1/tdr/indicators/search`, `/v1/tdr/indicators/{indicatorId}` | the spec names `tdr:indicators:view`; portal grant name unconfirmed |
 | TDR / Threats | Read: View (events) | `POST /v1/tdr/logs/search` | the spec names `tdr:events:view`; portal grant name unconfirmed |
 | TDR / Auto remediation | Read: View, Write: Manage | `/v1/tenants/{msTenantId}/tdr/autoContainment` (GET: view, PATCH: manage) | the spec names `tdr:auto_remediation:view` and `tdr:auto_remediation:manage`; the portal calls the manage grant **TDR Auto-Remediation: Manage**, and the built-in Engineer role does not include it |
@@ -410,6 +410,7 @@ Every path in the v1 spec, its beta equivalent and the module cmdlet. The module
 | `/v1/tenants/{msTenantId}/groups/{groupId}` | GET | `/beta/tenants/{tenantId}/groups/{groupId}` | `Get-InforcerGroup -Group` |
 | `/v1/tenants/{msTenantId}/groups/{groupId}/members` | GET (`continuationToken`) | none (v1 only) | `Get-InforcerGroup -Group` (attached as members) |
 | `/v1/tenants/{msTenantId}/groups/{groupId}/members` | POST (204) | none (v1 only) | `Set-InforcerGroup` |
+| `/v1/tdr/ping`, `/v1/tenants/{msTenantId}/tdr/ping` | GET (`{ "status": "ok" }`) | none (v1 only) | not used (reachability checks for TDR, no data) |
 | `/v1/tdr/threats/search` | POST (`msTenantIds`, `statuses`, `severities`, `verdicts`, `dateFrom`, `dateTo`, `pageSize`, `continuationToken`) | none (v1 only) | `Get-InforcerTdrThreat` |
 | `/v1/tdr/threats/{threatId}` | GET | none (v1 only) | `Get-InforcerTdrThreat -ThreatId` |
 | `/v1/tdr/indicators/search` | POST (`msTenantIds`, `threatId`, `severities`, `alertTypes`, `dateFrom` and `dateTo` required, `pageSize`, `continuationToken`) | none (v1 only) | `Get-InforcerTdrIndicator` |
@@ -678,6 +679,10 @@ Body: [GroupMembersChange](#groupmemberschange).
 ### Threat detection and response (v1 only)
 
 inforcer's threat detection and response (TDR) raises **indicators** (single detections, such as a sign-in through Tor) and groups a user's indicators into **threats** (incidents), and keeps the sign-in and audit **log events** it collected from the tenant. The beta API has no equivalent, so the `Get-InforcerTdr*` and `Set-InforcerTdr*` cmdlets need an API client; an API-key login stops with `RequiresApiClient`. A tenant needs a TDR or TDR Trial licence; a TDR Prospecting tenant is not available through the API.
+
+#### `GET /v1/tdr/ping` and `GET /v1/tenants/{msTenantId}/tdr/ping`
+
+Reachability checks: `200 { "status": "ok" }` when the API client may view TDR incidents on at least one tenant, or, per tenant, when the tenant is in that scope and holds a TDR licence. They are in the spec but not among the seven routes of the TDR release note. No data; the module does not use them.
 
 #### `POST /v1/tdr/threats/search`
 

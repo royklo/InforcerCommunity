@@ -189,6 +189,42 @@ Describe 'Get-InforcerTdrIndicator' {
         $global:TdrCalls.Count | Should -Be 4 -Because 'the first window already gave the one result asked for'
     }
 
+    It 'with -MaxResults, an edge copy does not cut a window short and let an older indicator in' {
+        Set-TdrSession
+        $global:TdrEnd = [datetime]::new(2026, 11, 10, 0, 0, 0, [DateTimeKind]::Utc)
+        Set-TdrRoute {
+            param($Uri, $Method, $Body)
+            $b = $Body | ConvertFrom-Json -DateKind String
+            $mk = { param($ids, $next) '{"indicators":[' + (($ids | ForEach-Object { $script:IndicatorJson -replace '"id":"[^"]*"', ('"id":"' + $_ + '"') }) -join ',') + '],"continuationToken":' + $(if ($next) { '"' + $next + '"' } else { 'null' }) + '}' }
+            $stamp = { param($d) $d.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", [cultureinfo]::InvariantCulture) }
+            if ($b.dateTo -eq (& $stamp $global:TdrEnd)) { return New-TdrResponse (& $mk @('A') $null) }
+            if ($b.dateTo -eq (& $stamp $global:TdrEnd.AddDays(-30))) {
+                if ($b.continuationToken -eq 'p2') { return New-TdrResponse (& $mk @('C') $null) }
+                return New-TdrResponse (& $mk @('A', 'B') 'p2')
+            }
+            New-TdrResponse (& $mk @('Z') $null)
+        }
+        $r = @(Get-InforcerTdrIndicator -DateFrom $global:TdrEnd.AddDays(-90) -DateTo $global:TdrEnd -MaxResults 3)
+        $r.id | Should -Be @('A', 'B', 'C')
+    }
+
+    It 'stops at the first window that fails, instead of repeating the error for every older window' {
+        Set-TdrSession
+        Set-TdrRoute { param($Uri, $Method, $Body) New-TdrResponse '{"title":"Forbidden","status":403}' -Status 403 }
+        $end = [datetime]::new(2026, 11, 10, 0, 0, 0, [DateTimeKind]::Utc)
+        $null = Get-InforcerTdrIndicator -DateFrom $end.AddDays(-365) -DateTo $end -ErrorAction SilentlyContinue -ErrorVariable e
+        $global:TdrCalls.Count | Should -Be 1
+        @($e).Count | Should -BeGreaterThan 0
+    }
+
+    It 'returns JSON with -OutputType JsonObject' {
+        Set-TdrSession
+        Set-TdrRoute { param($Uri, $Method, $Body) New-TdrResponse ('{"indicators":[' + $script:IndicatorJson + '],"continuationToken":null}') }
+        $j = Get-InforcerTdrIndicator -OutputType JsonObject
+        $j | Should -BeOfType [string]
+        @($j | ConvertFrom-Json)[0].alertType | Should -Be 'TorExitNode'
+    }
+
     It 'refuses -DateFrom after -DateTo before any request' {
         Set-TdrSession
         Set-TdrRoute { param($Uri, $Method, $Body) throw 'no request expected' }
@@ -341,18 +377,18 @@ Describe 'Get-InforcerTdrLog' {
         $global:TdrCalls.Count | Should -Be 2
     }
 
-    It 'never searches from less than 5 minutes inside the 30-day limit' {
+    It 'never searches from less than 20 minutes inside the 30-day limit, the longest retry wait on the search limit' {
         Set-TdrSession
         Set-TdrRoute { param($Uri, $Method, $Body) New-TdrResponse '{"events":[],"continuationToken":null}' }
         $limit = [datetime]::UtcNow.AddDays(-30)
-        $null = Get-InforcerTdrLog -TenantId $script:T1 -DateFrom $limit.AddMinutes(10) -DateTo $limit.AddMinutes(20)
-        ($global:TdrCalls[0].Body | ConvertFrom-Json -DateKind String).dateFrom | Should -Be (& $script:Stamp $limit.AddMinutes(10)) -Because 'a start well inside the limit is sent as given'
-        $null = Get-InforcerTdrLog -TenantId $script:T1 -DateFrom $limit.AddSeconds(20) -DateTo $limit.AddHours(24).AddMinutes(3) -WarningVariable w
-        $global:TdrCalls.Count | Should -Be 2 -Because 'what is left of the second window lies inside the 5 minutes'
+        $null = Get-InforcerTdrLog -TenantId $script:T1 -DateFrom $limit.AddMinutes(30) -DateTo $limit.AddMinutes(40)
+        ($global:TdrCalls[0].Body | ConvertFrom-Json -DateKind String).dateFrom | Should -Be (& $script:Stamp $limit.AddMinutes(30)) -Because 'a start well inside the limit is sent as given'
+        $null = Get-InforcerTdrLog -TenantId $script:T1 -DateFrom $limit.AddSeconds(20) -DateTo $limit.AddHours(24).AddMinutes(15) -WarningVariable w
+        $global:TdrCalls.Count | Should -Be 2 -Because 'what is left of the second window lies inside the 20 minutes'
         $w | Should -BeNullOrEmpty
         $sent = ($global:TdrCalls[1].Body | ConvertFrom-Json).dateFrom.ToUniversalTime()
-        $sent | Should -BeGreaterThan $limit.AddMinutes(4)
-        $sent | Should -BeLessThan $limit.AddMinutes(6)
+        $sent | Should -BeGreaterThan $limit.AddMinutes(19)
+        $sent | Should -BeLessThan $limit.AddMinutes(21)
     }
 
     It 'does not spend a search on each event of a window edge when -MaxResults is nearly reached' {
@@ -435,7 +471,7 @@ Describe 'Get-InforcerTdrLog' {
         $global:TdrCalls.Count | Should -Be 1
         $sent = ($global:TdrCalls[0].Body | ConvertFrom-Json).dateFrom.ToUniversalTime()
         $sent | Should -BeGreaterThan ([datetime]::UtcNow.AddDays(-30))
-        $sent | Should -BeLessThan ([datetime]::UtcNow.AddDays(-30).AddMinutes(10))
+        $sent | Should -BeLessThan ([datetime]::UtcNow.AddDays(-30).AddMinutes(25))
     }
 
     It 'treats a -DateTo in the future as now, and searches a tenant named twice once' {
@@ -545,6 +581,20 @@ Describe 'Get-InforcerTdrAutoContainment' {
 }
 
 Describe 'Set-InforcerTdrAutoContainment' {
+    It 'needs an API client login' {
+        Set-TdrSession -Beta
+        Set-TdrRoute { param($Uri, $Method, $Body) throw 'no request expected' }
+        Set-InforcerTdrAutoContainment -TenantId $script:T1 -Enabled $false -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable e
+        $e[-1].FullyQualifiedErrorId | Should -BeLike 'RequiresApiClient*'
+        $global:TdrCalls.Count | Should -Be 0
+    }
+    It 'refuses $null for a list, so an unset variable cannot clear the excluded accounts' -ForEach @('DeniedTarget', 'AllowedTarget', 'AllowedAction', 'AllowedDeviceAction') {
+        Set-TdrSession
+        Set-TdrRoute { param($Uri, $Method, $Body) throw 'no request expected' }
+        $p = @{ TenantId = $script:T1; Confirm = $false; $_ = $null }
+        { Set-InforcerTdrAutoContainment @p } | Should -Throw -ErrorId 'ParameterArgumentValidationError*'
+        $global:TdrCalls.Count | Should -Be 0
+    }
     It 'asks for confirmation by default' {
         (Get-Command Set-InforcerTdrAutoContainment).ScriptBlock.Attributes |
             Where-Object { $_ -is [System.Management.Automation.CmdletBindingAttribute] } |

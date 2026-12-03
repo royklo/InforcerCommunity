@@ -1380,7 +1380,7 @@ inforcer searches at most 24 hours at a time and only the last 30 days. Without 
 | **LogType** | String | No | `signIn`, `servicePrincipalSignIn`, `directoryAudit`, `m365Audit`, or `all` (default) for every log together. |
 | **UserPrincipalName** | String | No | Only events of this user: the user who signed in, or who acted in an audit event. Matched whole, without regard to case. Not allowed with `-LogType servicePrincipalSignIn` (`UserPrincipalNameNotAllowed`). |
 | **IncludeSimulated** | Switch | No | Also return the events a threat simulation wrote, which are not real activity. Each event says whether it is `simulated`. |
-| **DateFrom** | DateTime | No | Events at or after this time, at most 30 days ago (`InvalidDateRange` when older). Default: 24 hours before `-DateTo`. A longer range costs at least one search per 24 hours. inforcer refuses a search from 30 days ago or older, so the cmdlet searches from 30 days ago plus 5 minutes at the earliest. |
+| **DateFrom** | DateTime | No | Events at or after this time, at most 30 days ago (`InvalidDateRange` when older). Default: 24 hours before `-DateTo`. A longer range costs at least one search per 24 hours. inforcer refuses a search from 30 days ago or older, so the cmdlet searches from 30 days ago plus 20 minutes at the earliest (a search can be resent after waits on the search limit). |
 | **DateTo** | DateTime | No | Events at or before this time. Default: now; a time in the future counts as now. |
 | **MaxResults** | Int | No | Stop after this many events. `0` = no limit (default). |
 | **OutputType** | String | No | `PowerShellObject` (default) or `JsonObject` (a JSON array; Depth 100). |
@@ -1430,7 +1430,7 @@ MsTenantId    : 00000000-0000-0000-0000-000000000001
 
 ## Get-InforcerTdrAutoContainment
 
-Retrieves whether auto-containment is on for a tenant, and the settings that limit what it may do. Auto-containment lets inforcer's threat detection and response act on a tenant by itself, such as blocking a user's sign-in. A tenant where it was never set up returns `configured` and `enabled` `False` and `settings` empty. One request per tenant; the cmdlet adds `msTenantId` to each result so piped tenants can be told apart. A tenant outside the API client's scope, or without a TDR licence, is an error (404). Needs a login with an API client; with an API key it stops with `RequiresApiClient`.
+Retrieves whether auto-containment is on for a tenant, and the settings that limit what it may do. Auto-containment lets inforcer's threat detection and response act on a tenant by itself, such as blocking a user's sign-in. A tenant where it was never set up returns `configured` and `enabled` `False` and `settings` `$null`. The default view lists the settings one per line; the raw object keeps them under `settings`. One request per tenant; the cmdlet adds `msTenantId` to each result so piped tenants can be told apart. A tenant outside the API client's scope, or without a TDR licence, is an error (404). Needs a login with an API client; with an API key it stops with `RequiresApiClient`.
 
 <details>
 <summary>Endpoints, permissions and schemas</summary>
@@ -1465,12 +1465,16 @@ Get-InforcerTdrAutoContainment -TenantId 'Contoso' -OutputType JsonObject
 <summary>Example output</summary>
 
 ```
-msTenantId : 00000000-0000-0000-0000-000000000001
-enabled    : True
-configured : True
-settings   : @{severityThreshold=high; allowedActions=System.Object[]; allowedDeviceActions=System.Object[]; allowedTargets=System.Object[]; deniedTargets=System.Object[]}
-updatedAt  : 20/11/2026 14:03:11
-updatedBy  : SIEM integration
+MsTenantId           : 00000000-0000-0000-0000-000000000001
+Enabled              : True
+Configured           : True
+SeverityThreshold    : high
+AllowedActions       : blockUser, revokeSessions
+AllowedDeviceActions :
+AllowedTargets       :
+DeniedTargets        : breakglass@contoso.com
+UpdatedAt            : 20/11/2026 14:03:11
+UpdatedBy            : SIEM integration
 ```
 
 </details>
@@ -1503,7 +1507,7 @@ Needs the **TDR Auto-Remediation: Manage** permission (`tdr:auto_remediation:man
 | **AllowedAction** | String[] | No | Actions it may take on users and apps: `blockUser`, `disableServicePrincipal`, `removeAppCredentials`, `removeMailRule`, `removePhishingEmail`, `removeRole`, `removeSiteAdmin`, `revokeAllSessions`, `revokeConsent` (the names inforcer accepts; another name is a `400`). `@()` allows all. At most 50. |
 | **AllowedDeviceAction** | String[] | No | Actions it may take on devices: `isolateDevice`, `quarantineFile`, `fullScanClean`. `@()` allows none. |
 | **AllowedTarget** | String[] | No | Accounts it may act on: user principal name, object id or app id; a trailing `*` matches every value that starts with the rest. `@()` allows any account. At most 50. |
-| **DeniedTarget** | String[] | No | Accounts it must never act on, written as `-AllowedTarget`; these win over `-AllowedTarget`. At most 50. |
+| **DeniedTarget** | String[] | No | Accounts it must never act on, written as `-AllowedTarget`; these win over `-AllowedTarget`. At most 50. An empty list is `@()`; `$null` (for example an unset variable) is refused for every list, so it cannot clear one by accident. |
 | **OutputType** | String | No | `PowerShellObject` (default) or `JsonObject` (Depth 100). |
 
 <details>

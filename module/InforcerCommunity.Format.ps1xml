@@ -797,6 +797,47 @@
       </ListControl>
     </View>
 
+    <!-- TDR AUTO-CONTAINMENT (Get-/Set-InforcerTdrAutoContainment) -->
+    <View>
+      <Name>InforcerCommunity.TdrAutoContainment.Default</Name>
+      <ViewSelectedBy>
+        <TypeName>InforcerCommunity.TdrAutoContainment</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem><Label>MsTenantId</Label><PropertyName>msTenantId</PropertyName></ListItem>
+              <ListItem><Label>Enabled</Label><PropertyName>enabled</PropertyName></ListItem>
+              <ListItem><Label>Configured</Label><PropertyName>configured</PropertyName></ListItem>
+              <ListItem>
+                <Label>SeverityThreshold</Label>
+                <ScriptBlock>if ($_.settings) { @($_.settings.severityThreshold) -join ', ' }</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <Label>AllowedActions</Label>
+                <ScriptBlock>if ($_.settings) { @($_.settings.allowedActions) -join ', ' }</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <Label>AllowedDeviceActions</Label>
+                <ScriptBlock>if ($_.settings) { @($_.settings.allowedDeviceActions) -join ', ' }</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <Label>AllowedTargets</Label>
+                <ScriptBlock>if ($_.settings) { @($_.settings.allowedTargets) -join ', ' }</ScriptBlock>
+              </ListItem>
+              <ListItem>
+                <Label>DeniedTargets</Label>
+                <ScriptBlock>if ($_.settings) { @($_.settings.deniedTargets) -join ', ' }</ScriptBlock>
+              </ListItem>
+              <ListItem><Label>UpdatedAt</Label><PropertyName>updatedAt</PropertyName></ListItem>
+              <ListItem><Label>UpdatedBy</Label><PropertyName>updatedBy</PropertyName></ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+
     <!-- TDR LOG EVENT (Get-InforcerTdrLog) -->
     <View>
       <Name>InforcerCommunity.TdrLogEvent.Default</Name>

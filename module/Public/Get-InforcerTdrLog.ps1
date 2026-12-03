@@ -49,8 +49,8 @@ function Get-InforcerTdrLog {
     .PARAMETER DateFrom
         Only events at or after this time, at most 30 days ago. Default: 24 hours before -DateTo.
         A range longer than 24 hours costs at least one search per 24 hours. inforcer refuses a
-        search from 30 days ago or older, so the cmdlet searches from 30 days ago plus 5 minutes at
-        the earliest.
+        search from 30 days ago or older, so the cmdlet searches from 30 days ago plus 20 minutes at
+        the earliest (a search can be resent after waits on the search limit).
 
     .PARAMETER DateTo
         Only events at or before this time. Default: now; a time in the future counts as now.
@@ -200,9 +200,9 @@ function Get-InforcerTdrLog {
             $edge = $null
             do {
                 $windowFrom = if ($windowTo.AddHours(-24) -gt $from) { $windowTo.AddHours(-24) } else { $from }
-                # inforcer refuses a dateFrom of 30 days ago or older. Stay 5 minutes inside that, because a
-                # search can be sent late: after a wait on the search limit, or as a later page.
-                $floor = [DateTime]::UtcNow.AddDays(-30).AddMinutes(5)
+                # inforcer refuses a dateFrom of 30 days ago or older. Stay 20 minutes inside that, because a
+                # search can be resent late: after up to three waits of up to 5 minutes on the search limit.
+                $floor = [DateTime]::UtcNow.AddDays(-30).AddMinutes(20)
                 $floor = $floor.AddTicks(-($floor.Ticks % [TimeSpan]::TicksPerSecond))
                 $moved = $windowFrom -lt $floor
                 if ($moved) { $windowFrom = $floor }

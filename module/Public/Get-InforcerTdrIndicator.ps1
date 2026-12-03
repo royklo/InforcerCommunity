@@ -182,14 +182,19 @@ function Get-InforcerTdrIndicator {
             $windowFrom = if ($windowTo.AddDays(-30) -gt $from) { $windowTo.AddDays(-30) } else { $from }
             $body['dateFrom'] = $windowFrom.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", [cultureinfo]::InvariantCulture)
             $body['dateTo'] = $windowTo.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", [cultureinfo]::InvariantCulture)
-            $left = if ($MaxResults -gt 0) { $MaxResults - $indicators.Count } else { 0 }
-            foreach ($i in @(Invoke-InforcerPagedRequest -Endpoint '/tdr/indicators/search' -Method POST -Body $body -MaxResults $left)) {
-                if ($null -eq $i -or -not $seen.Add("$($i.id)")) { continue }
-                $i.PSObject.TypeNames.Insert(0, 'InforcerCommunity.TdrIndicator')
-                $indicators.Add($i)
-            }
+            $left = if ($MaxResults -gt 0) { $MaxResults - $indicators.Count } else { [int]::MaxValue }
+            # The pager would count the edge copies dropped here too, so the limit is applied after them.
+            Invoke-InforcerPagedRequest -Endpoint '/tdr/indicators/search' -Method POST -Body $body -ErrorAction SilentlyContinue -ErrorVariable failed |
+                Where-Object { $null -ne $_ -and $seen.Add("$($_.id)") } |
+                Select-Object -First $left |
+                ForEach-Object {
+                    $_.PSObject.TypeNames.Insert(0, 'InforcerCommunity.TdrIndicator')
+                    $indicators.Add($_)
+                }
+            # A failed window ends the search, so a refusal or rate limit is not repeated for every older window.
+            foreach ($problem in @($failed)) { $PSCmdlet.WriteError($problem) }
             $windowTo = $windowFrom
-        } while ($windowTo -gt $from -and ($MaxResults -eq 0 -or $indicators.Count -lt $MaxResults))
+        } while (-not $failed -and $windowTo -gt $from -and ($MaxResults -eq 0 -or $indicators.Count -lt $MaxResults))
 
         if ($OutputType -eq 'JsonObject') { return ConvertTo-Json -InputObject @($indicators) -Depth 100 }
         foreach ($i in $indicators) { $i }

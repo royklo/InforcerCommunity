@@ -19,6 +19,7 @@ function Set-InforcerTdrAutoContainment {
 
         An empty list (@()) means: every user and app action (-AllowedAction), no device action
         (-AllowedDeviceAction), any account (-AllowedTarget), no excluded account (-DeniedTarget).
+        $null is refused, so an unset variable cannot clear a list by accident.
 
         Returns the tenant's auto-containment after the change. Needs a login with an API client
         (Connect-Inforcer -ClientId -ClientSecret); an API-key login gets the error RequiresApiClient.
@@ -91,18 +92,22 @@ function Set-InforcerTdrAutoContainment {
         [string]$SeverityThreshold,
 
         [AllowEmptyCollection()]
+        [ValidateNotNull()]
         [ValidateCount(0, 50)]
         [string[]]$AllowedAction,
 
         [AllowEmptyCollection()]
+        [ValidateNotNull()]
         [ValidateSet('isolateDevice', 'quarantineFile', 'fullScanClean')]
         [string[]]$AllowedDeviceAction,
 
         [AllowEmptyCollection()]
+        [ValidateNotNull()]
         [ValidateCount(0, 50)]
         [string[]]$AllowedTarget,
 
         [AllowEmptyCollection()]
+        [ValidateNotNull()]
         [ValidateCount(0, 50)]
         [string[]]$DeniedTarget,
 
@@ -145,7 +150,10 @@ function Set-InforcerTdrAutoContainment {
 
         $change = @(
             if ($body.Contains('enabled')) { if ($Enabled) { 'turn auto-containment ON (inforcer may act on the tenant by itself)' } else { 'turn auto-containment off' } }
-            if ($settings.Count) { "change $(@($settings.Keys) -join ', ')" }
+            foreach ($key in $settings.Keys) {
+                $v = @($settings[$key])
+                "set $key to $(if ($key -eq 'severityThreshold') { $v[0] } elseif ($v.Count) { $v -join ', ' } else { '[] (empty)' })"
+            }
         ) -join '; '
         if (-not $PSCmdlet.ShouldProcess("tenant $resolvedTenantId", $change)) { return }
 

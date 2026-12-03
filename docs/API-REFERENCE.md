@@ -312,7 +312,7 @@ Response: `{ "access_token": "...", "token_type": "Bearer", "expires_in": 3600 }
 <details>
 <summary>Show details</summary>
 
-Every v1 response is an object holding **one named collection** and sometimes metadata: `tenants`, `policies`, `users`, `groups`, `members`, `roles`, `baselines`, `alignmentScores`, `assessments`, `reportRuns`, `outputs`, `reportTypes`, `auditEvents`, `eventTypes`. There is no `data` or `status` wrapper. Metadata keys the module knows: `continuationToken`, `userCount`, `groupCount`, `memberCount`, `failedPolicyTypes`. Single-object endpoints (tenant, user, group, secure scores, alignment details, assessment run) return the object itself. The module unwraps the collection, so cmdlets return the items directly.
+Every v1 response is an object holding **one named collection** and sometimes metadata: `tenants`, `policies`, `users`, `groups`, `members`, `roles`, `baselines`, `alignmentScores`, `assessments`, `reportRuns`, `outputs`, `reportTypes`, `auditEvents`, `eventTypes`. There is no `data` or `status` wrapper. Metadata keys the module knows: `continuationToken`, `userCount`, `groupCount`, `memberCount`, `failedPolicyTypes`, `failedTenants` (report runs and outputs). Single-object endpoints (tenant, user, group, secure scores, alignment details, assessment run) return the object itself. The module unwraps the collection, so cmdlets return the items directly.
 
 `-OutputType JsonObject` shape:
 
@@ -460,7 +460,7 @@ Body: [UserUpdate](#userupdate), at least one property. Sent as `application/jso
 
 #### `POST /v1/tenants/{msTenantId}/users/{userId}/password`
 
-Sets a new password for the user, and can require them to change it when they next sign in. inforcer does not store or log the password. A user who syncs from on-premises Active Directory is a `400` saying to change the password there.
+Sets a new password for the user, and can require them to change it when they next sign in. inforcer does not store or log the password. A user who syncs from on-premises Active Directory is a `400` saying to change the password there. A user Microsoft Entra does not let inforcer change at all, usually one with an admin role, is a `400` with Entra's reason as `detail`.
 
 **Required API scope(s)**: not available with an API key (beta).
 **Required API client permission(s)**: User & Group Management (write) *(unconfirmed)*
@@ -759,7 +759,7 @@ Turns auto-containment on or off and changes its settings, as a JSON Merge Patch
 | User | list `groupCount`/`roleCount` → `groups`/`roles` | list has counts, not arrays |
 | Group, role, secure score, assessment, report type, audit event type | unchanged | audit events lack `clientId` and `message`; v1 lists the event types a partner can use (191 on 2026-11-05); beta's list is older (147) and also holds internal types and types still in development |
 | Assessment run | `assessmentId` → `assessment` | |
-| Report run / output | `reportRunId` → `runId`; output `msTenantId` → `tenantId` (`null` = collated) | |
+| Report run / output | `reportRunId` → `runId`; output `msTenantId` → `tenantId` (`null` = collated); `failedTenants[].msTenantId` → `tenantId` | |
 
 </details>
 
@@ -2099,6 +2099,7 @@ A run record from `GET /beta/reports/runs` (list) or `POST /beta/reports/runs` (
 | startedAt | string (ISO 8601) | No | When processing began (typically the same instant as `createdAt`). |
 | completedAt | string (ISO 8601) | No | When the run reached a terminal status. |
 | outputCount | int | No | Number of outputs produced (0 is valid — e.g. no Copilot data, or no tenant-visible outputs). |
+| failedTenants | object[] | No (v1 only) | The tenants the run left out: `tenantId` (v1 `msTenantId`), `reportType`, `reason` (`tenantInaccessible`, `permissionDenied`, `notAssessed`, `baselineNotFound`, `dataLoadFailed`, `renderFailed`, `collationFailed`, `other`; more may be added). Empty while running, and for a moment after the run finishes. `GET /v1/reports/runs/{reportRunId}/outputs` returns a list next to `outputs` for the same tenants as `outputs` (which also checks the tenant's licence); with `-Wait` or `-IncludeOutputs` the module takes that one. A tenant is listed when it misses an output in a requested format, or misses from the collated output. `Invoke-InforcerReport` turns each entry into a warning. |
 | outputs | array\<[ReportOutput](#reportoutput)\> | No | Embedded when `-IncludeOutputs` / `-Wait` is used; absent from the raw list endpoint. |
 
 **PSTypeName:** `InforcerCommunity.ReportRun`. `Id` is exposed as a PascalCase alias over `runId` for `-Id`-style pipeline binding.

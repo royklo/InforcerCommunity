@@ -26,6 +26,8 @@ function Test-InforcerReportRunTerminal {
           RunId          — the run identifier (string form of the guid)
           IsTerminal     — boolean
           Outputs        — the parsed outputs array (when IsTerminal=$true), else $null
+          FailedTenants  — the tenants the run left out ({ tenantId, reportType, reason }), or $null
+                           when the response has no failedTenants (legacy API)
           CorrelationId  — x-correlation-id of this probe, or $null
           StatusCode     — raw HTTP status code (int)
     #>
@@ -92,6 +94,7 @@ function Test-InforcerReportRunTerminal {
         # beta: { data: { outputs: [...] }, success: true, ... }; v1: { outputs: [...] }.
         # Unwrap: response → (.data →) .outputs (the array of output records).
         $outputs = @()
+        $failedTenants = $null
         if ($response.Content) {
             try {
                 $body = $response.Content | ConvertFrom-Json -Depth 100 -ErrorAction Stop
@@ -99,6 +102,8 @@ function Test-InforcerReportRunTerminal {
                 $dataProp = $body.PSObject.Properties['data']
                 if ($dataProp -and $null -ne $dataProp.Value) { $unwrapped = $dataProp.Value }
                 if ($unwrapped -is [PSObject]) {
+                    $failedProp = $unwrapped.PSObject.Properties['failedTenants']
+                    if ($failedProp) { $failedTenants = @($failedProp.Value | Where-Object { $null -ne $_ }) }
                     $outputsProp = $unwrapped.PSObject.Properties['outputs']
                     if ($outputsProp -and $null -ne $outputsProp.Value) {
                         $outputs = @($outputsProp.Value)
@@ -115,6 +120,9 @@ function Test-InforcerReportRunTerminal {
         if ($isV1 -and $outputs.Count -gt 0) {
             $outputs = @(ConvertFrom-InforcerV1Response -InputObject $outputs -ObjectType ReportOutput)
         }
+        if ($isV1 -and $failedTenants.Count -gt 0) {
+            $failedTenants = @(ConvertFrom-InforcerV1Response -InputObject $failedTenants -ObjectType ReportOutput)
+        }
         foreach ($o in $outputs) {
             if ($o -is [PSObject] -and -not $o.PSObject.Properties['runId']) { $o | Add-Member -NotePropertyName 'runId' -NotePropertyValue $RunId.ToString() }
         }
@@ -122,6 +130,7 @@ function Test-InforcerReportRunTerminal {
             RunId         = $RunId.ToString()
             IsTerminal    = $true
             Outputs       = $outputs
+            FailedTenants = $failedTenants
             CorrelationId = $correlationId
             StatusCode    = $statusCode
         }

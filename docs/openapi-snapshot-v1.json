@@ -1186,6 +1186,95 @@
         ],
         "type": "object"
       },
+      "createdTemporaryAccessPass": {
+        "description": "A Temporary Access Pass that inforcer created for the user, with the pass itself",
+        "example": {
+          "id": "7f8747cd-2ae2-42a4-a939-975e37f83cff",
+          "lifetimeInMinutes": 60,
+          "startDateTime": "2026-11-12T11:56:24+00:00",
+          "temporaryAccessPass": "xY7!kq2P",
+          "usableOnce": true
+        },
+        "properties": {
+          "id": {
+            "description": "The pass's authentication method id, as `listTenantUserAuthenticationMethods` returns it",
+            "type": "string"
+          },
+          "lifetimeInMinutes": {
+            "description": "How long the pass lasts from startDateTime, in minutes",
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          },
+          "startDateTime": {
+            "description": "When the pass becomes usable",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "temporaryAccessPass": {
+            "description": "The pass the user signs in with. It is returned only here and cannot be read again",
+            "format": "password",
+            "type": "string"
+          },
+          "usableOnce": {
+            "description": "Whether the pass can be used only once",
+            "nullable": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "temporaryAccessPass"
+        ],
+        "type": "object"
+      },
+      "createdUser": {
+        "description": "The user that was created",
+        "properties": {
+          "id": {
+            "description": "The user's Microsoft Entra object id",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "failedTenant": {
+        "description": "A tenant whose report a run left out",
+        "properties": {
+          "msTenantId": {
+            "$ref": "#/components/schemas/msTenantId"
+          },
+          "reason": {
+            "description": "Why the report was left out. `tenantInaccessible` means inforcer or Microsoft refused access to the tenant, or to the baseline it is compared against. `permissionDenied` means the run's owner lacked the report's permissions on the tenant when it ran. `notAssessed` means the tenant had no assessment yet. `baselineNotFound` means the baseline it is compared against does not exist. `dataLoadFailed` means reading its data failed for another reason. `renderFailed` means the report could not be rendered in a requested format. `collationFailed` means it rendered but could not be added to the collated output. `other` is a reason this version does not name yet. More values may be added, so treat a value you do not know as `other`.",
+            "type": "string",
+            "x-extensible-enum": [
+              "tenantInaccessible",
+              "permissionDenied",
+              "notAssessed",
+              "baselineNotFound",
+              "dataLoadFailed",
+              "renderFailed",
+              "collationFailed",
+              "other"
+            ]
+          },
+          "reportType": {
+            "description": "The report type's key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "msTenantId",
+          "reportType",
+          "reason"
+        ],
+        "type": "object"
+      },
       "group": {
         "description": "A Microsoft Entra group of a tenant, read from Microsoft Graph",
         "properties": {
@@ -1348,6 +1437,31 @@
         ],
         "type": "object"
       },
+      "groupMembersChange": {
+        "description": "The users to add to the group and remove from it. At least one user id in all, and a user in only one of the lists",
+        "minProperties": 1,
+        "properties": {
+          "add": {
+            "description": "The Microsoft Entra object ids of the users to add to the group. A repeated id is ignored",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
+          "remove": {
+            "description": "The Microsoft Entra object ids of the users to remove from the group. A repeated id is ignored, and an id that is not a user in the tenant is refused",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "groupSummary": {
         "description": "A Microsoft Entra group of a tenant, from inforcer's synced copy of the tenant's directory",
         "properties": {
@@ -1401,6 +1515,895 @@
         ],
         "type": "object"
       },
+      "mailbox": {
+        "description": "A tenant user's Exchange Online mailbox, as Exchange holds it at the time of the request",
+        "properties": {
+          "archive": {
+            "$ref": "#/components/schemas/mailboxArchive"
+          },
+          "displayName": {
+            "description": "The mailbox's name in Exchange",
+            "nullable": true,
+            "type": "string"
+          },
+          "emailAddresses": {
+            "description": "The mailbox's email addresses, the primary one first, as `addTenantUserMailboxEmailAddress` takes them",
+            "items": {
+              "$ref": "#/components/schemas/mailboxEmailAddress"
+            },
+            "type": "array"
+          },
+          "forwarding": {
+            "$ref": "#/components/schemas/mailboxForwarding"
+          },
+          "hiddenFromAddressList": {
+            "description": "The mailbox is hidden from the address lists",
+            "type": "boolean"
+          },
+          "litigationHold": {
+            "description": "The mailbox is on litigation hold",
+            "type": "boolean"
+          },
+          "mailApps": {
+            "$ref": "#/components/schemas/mailboxMailApps"
+          },
+          "onPremisesSyncEnabled": {
+            "description": "The user is synced from on-premises Active Directory, so their addresses and address list visibility are changed there",
+            "type": "boolean"
+          },
+          "size": {
+            "$ref": "#/components/schemas/mailboxSize"
+          },
+          "type": {
+            "description": "The kind of mailbox. `other` is a kind this version does not name yet. More values may be added, so treat a value you do not know as `other`.",
+            "enum": [
+              "user",
+              "shared",
+              "room",
+              "equipment",
+              "other"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "displayName",
+          "type",
+          "emailAddresses",
+          "onPremisesSyncEnabled",
+          "hiddenFromAddressList",
+          "litigationHold",
+          "size",
+          "archive",
+          "forwarding",
+          "mailApps"
+        ],
+        "type": "object"
+      },
+      "mailboxAction": {
+        "description": "A queued change to a mailbox, and its progress",
+        "properties": {
+          "action": {
+            "description": "The change. It can be one asked for in inforcer that this API cannot ask for. More values may be added.",
+            "type": "string",
+            "x-extensible-enum": [
+              "convertToShared",
+              "convertToUser",
+              "setAddressListVisibility",
+              "setAutoReply",
+              "setForwarding",
+              "grantPermission",
+              "removePermission",
+              "removeInboxRules",
+              "addToMailGroup",
+              "removeFromMailGroup",
+              "addEmailAddress",
+              "removeEmailAddress",
+              "setMailApps",
+              "setCalendarAccess",
+              "enableArchive",
+              "replaceEmailAddress",
+              "disableInboxRule",
+              "enableInboxRule"
+            ]
+          },
+          "actionId": {
+            "description": "The action's id, which the request that queued the change returned",
+            "format": "uuid",
+            "type": "string"
+          },
+          "completedAt": {
+            "description": "When the action succeeded or failed, or null while it is queued or running",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "error": {
+            "$ref": "#/components/schemas/mailboxActionError"
+          },
+          "queuedBehind": {
+            "description": "While `queued`, the id of the action this one waits for, when it is one the caller can read. Null when it waits for a change the caller cannot see, and once it is no longer queued",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "requestedAt": {
+            "description": "When inforcer accepted the change, in UTC",
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "description": "queued means the change has not started, often because it waits for an earlier change to the same mailbox. running means inforcer is applying it, succeeded means Exchange shows the change, and failed means it failed, with the reason in error",
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "actionId",
+          "action",
+          "status",
+          "queuedBehind",
+          "requestedAt",
+          "completedAt",
+          "error"
+        ],
+        "type": "object"
+      },
+      "mailboxActionAccepted": {
+        "description": "A mailbox change that inforcer has queued. Read its progress with `getTenantUserMailboxAction`",
+        "properties": {
+          "actionId": {
+            "description": "The id of the queued action, for `getTenantUserMailboxAction`",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "actionId"
+        ],
+        "type": "object"
+      },
+      "mailboxActionError": {
+        "description": "Why the action failed, or null unless it has failed",
+        "nullable": true,
+        "properties": {
+          "code": {
+            "description": "A stable code for the failure, such as `WriteNotApplied` or `NotStarted`. More codes may be added.",
+            "type": "string"
+          },
+          "message": {
+            "description": "What went wrong, for a person to read",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object"
+      },
+      "mailboxAddressListVisibilityUpdate": {
+        "description": "A JSON Merge Patch (RFC 7396) of the mailbox's address list visibility, with at least one property. hidden cannot be cleared. Unknown properties are rejected",
+        "minProperties": 1,
+        "properties": {
+          "hidden": {
+            "description": "True hides the mailbox from the address lists, false shows it",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "mailboxArchive": {
+        "description": "The mailbox's online archive, or null when it has none",
+        "nullable": true,
+        "properties": {
+          "usedBytes": {
+            "description": "Null when Exchange could not report the archive's size",
+            "format": "int64",
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "usedBytes"
+        ],
+        "type": "object"
+      },
+      "mailboxArchiveUpdate": {
+        "description": "A JSON Merge Patch (RFC 7396) of the mailbox's online archive, with at least one property. enabled can only be true: the archive cannot be turned off here, and enabled cannot be cleared. Unknown properties are rejected",
+        "minProperties": 1,
+        "properties": {
+          "enabled": {
+            "description": "true turns the archive on",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "mailboxAutoReply": {
+        "description": "A mailbox's automatic replies, read from Exchange Online",
+        "properties": {
+          "externalAudience": {
+            "description": "Who outside the organisation gets externalReplyMessage",
+            "enum": [
+              "none",
+              "contactsOnly",
+              "all"
+            ],
+            "type": "string"
+          },
+          "externalReplyMessage": {
+            "description": "The reply sent outside the organisation, keeping only bold, italic, underline and text size. Empty when none is saved",
+            "type": "string"
+          },
+          "internalReplyMessage": {
+            "description": "The reply sent inside the organisation, keeping only bold, italic, underline and text size. Empty when none is saved",
+            "type": "string"
+          },
+          "scheduledEndDateTime": {
+            "description": "When scheduled replies end. Null when Exchange has no schedule",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "scheduledStartDateTime": {
+            "description": "When scheduled replies start. Exchange keeps the schedule whatever the status. Null when it has none",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "simplified": {
+            "description": "A saved message had formatting the editor cannot keep, such as a link, table, image, font or colour, so it is returned without that formatting and keeps the rest. Sending the message back saves it without that formatting",
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "status": {
+            "description": "disabled when replies are off, alwaysEnabled when Exchange sends them until someone turns them off, and scheduled when Exchange sends them only between scheduledStartDateTime and scheduledEndDateTime",
+            "enum": [
+              "disabled",
+              "alwaysEnabled",
+              "scheduled"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "externalAudience",
+          "internalReplyMessage",
+          "externalReplyMessage",
+          "scheduledStartDateTime",
+          "scheduledEndDateTime",
+          "simplified"
+        ],
+        "type": "object"
+      },
+      "mailboxAutoReplyUpdate": {
+        "description": "A JSON Merge Patch (RFC 7396) of the mailbox's automatic replies, with status always sent. disabled keeps the saved messages and schedule. Otherwise Exchange sets the replies as a whole, so a property left out is not kept. No property can be cleared. Unknown properties are rejected",
+        "properties": {
+          "externalAudience": {
+            "description": "Who outside the organisation gets externalReplyMessage. Required unless status is disabled",
+            "enum": [
+              "none",
+              "contactsOnly",
+              "all"
+            ],
+            "type": "string"
+          },
+          "externalReplyMessage": {
+            "description": "The reply sent outside the organisation, using only bold, italic, underline and text size markup. Required when externalAudience is contactsOnly or all",
+            "maxLength": 16000,
+            "type": "string"
+          },
+          "internalReplyMessage": {
+            "description": "The reply sent inside the organisation, using only bold, italic, underline and text size markup. Required unless status is disabled",
+            "maxLength": 16000,
+            "type": "string"
+          },
+          "scheduledEndDateTime": {
+            "description": "When scheduled replies end, with an offset, after the start and in the future. Required when status is scheduled",
+            "format": "date-time",
+            "type": "string"
+          },
+          "scheduledStartDateTime": {
+            "description": "When scheduled replies start, with an offset such as Z or +01:00. Required when status is scheduled",
+            "format": "date-time",
+            "type": "string"
+          },
+          "simplified": {
+            "description": "Read only. Accepted so a read can be sent back, and ignored",
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "status": {
+            "description": "disabled turns replies off, and then every other property must be left out. scheduled sends replies between scheduledStartDateTime and scheduledEndDateTime",
+            "enum": [
+              "disabled",
+              "alwaysEnabled",
+              "scheduled"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
+      "mailboxCalendarAccess": {
+        "description": "One holder of access to a mailbox's calendar, and their role",
+        "properties": {
+          "displayName": {
+            "description": "Their name, or Exchange's name for them when Microsoft Entra has no user for them",
+            "type": "string"
+          },
+          "role": {
+            "description": "Their role, as `mailboxCalendarRole` describes. `other` is access set outside inforcer that is none of these, such as seeing only free or busy times. It can be replaced with `grantTenantUserMailboxCalendarAccess` or removed",
+            "enum": [
+              "reviewer",
+              "editor",
+              "delegate",
+              "other"
+            ],
+            "type": "string"
+          },
+          "trusteeId": {
+            "description": "The Microsoft Entra object id of the user with access. Null when this holder could not be matched to a user, such as a deleted account or a group, and then their access cannot be changed through this API. Also null when Exchange could not look the holder up just now, and then reading again may return it. A failed lookup of the holders' names is a 502",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "trusteeId",
+          "displayName",
+          "role"
+        ],
+        "type": "object"
+      },
+      "mailboxCalendarAccessGrant": {
+        "description": "Who to share the calendar with, and their role. A user who already has access gets the new role. Unknown properties are rejected",
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/mailboxCalendarRole"
+          },
+          "trusteeId": {
+            "description": "The Microsoft Entra object id of a member of the tenant, not a guest and not the mailbox's own user",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trusteeId",
+          "role"
+        ],
+        "type": "object"
+      },
+      "mailboxCalendarAccessList": {
+        "description": "Everyone who has access to a mailbox's calendar",
+        "properties": {
+          "calendarAccess": {
+            "description": "Everyone the calendar is shared with",
+            "items": {
+              "$ref": "#/components/schemas/mailboxCalendarAccess"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "calendarAccess"
+        ],
+        "type": "object"
+      },
+      "mailboxCalendarRole": {
+        "description": "reviewer can see the calendar's events, editor can also create, change and delete them, and delegate is an editor who also receives the mailbox's meeting requests and responses",
+        "enum": [
+          "reviewer",
+          "editor",
+          "delegate"
+        ],
+        "type": "string"
+      },
+      "mailboxEmailAddress": {
+        "description": "An SMTP email address of a mailbox",
+        "properties": {
+          "address": {
+            "description": "The email address, without Exchange's smtp: prefix",
+            "format": "email",
+            "type": "string"
+          },
+          "primary": {
+            "description": "True for the mailbox's main address",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "address",
+          "primary"
+        ],
+        "type": "object"
+      },
+      "mailboxEmailAddressAdd": {
+        "description": "The email address to add to the mailbox. Unknown properties are rejected",
+        "properties": {
+          "address": {
+            "description": "An address on a domain verified in the tenant",
+            "format": "email",
+            "type": "string"
+          },
+          "primary": {
+            "description": "True also makes it the mailbox's main address",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "address"
+        ],
+        "type": "object"
+      },
+      "mailboxForwarding": {
+        "description": "Where the mailbox forwards its mail. Exchange keeps forwarding to a recipient and to an address apart, so a change made outside inforcer can set both",
+        "properties": {
+          "enabled": {
+            "description": "True when the mailbox forwards its mail. recipientUserId and smtpAddress can both be null while it forwards, when the recipient is not a user, such as a contact or group, or could not be read",
+            "type": "boolean"
+          },
+          "keepCopy": {
+            "description": "Forwarded mail is also kept in the mailbox",
+            "type": "boolean"
+          },
+          "recipientDisplayName": {
+            "description": "The name of the recipient mail is forwarded to, or Exchange's name for them when Microsoft Entra has no user for them. Null when it is not forwarded to a recipient",
+            "nullable": true,
+            "type": "string"
+          },
+          "recipientUserId": {
+            "description": "The Microsoft Entra object id of the user mail is forwarded to. Null when it is not forwarded to a user, or Microsoft Entra has no user for the recipient",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "smtpAddress": {
+            "description": "The email address mail is forwarded to",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "recipientUserId",
+          "recipientDisplayName",
+          "smtpAddress",
+          "keepCopy"
+        ],
+        "type": "object"
+      },
+      "mailboxForwardingUpdate": {
+        "description": "A JSON Merge Patch (RFC 7396) of where the mailbox forwards its mail. Send exactly one of recipientUserId and smtpAddress, with keepCopy. Forwarding has one target, so setting one replaces the other. Neither can be cleared: stop forwarding with `removeTenantUserMailboxForwarding`. Unknown properties are rejected",
+        "minProperties": 1,
+        "properties": {
+          "keepCopy": {
+            "description": "True keeps a copy in the mailbox, false only forwards. Required with a target",
+            "type": "boolean"
+          },
+          "recipientUserId": {
+            "description": "The Microsoft Entra object id of a member of the tenant to forward to",
+            "format": "uuid",
+            "type": "string"
+          },
+          "smtpAddress": {
+            "description": "An address on one of the tenant's verified domains to forward to",
+            "format": "email",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "mailboxInboxRule": {
+        "description": "An inbox rule on a mailbox, read from Exchange Online",
+        "properties": {
+          "deletable": {
+            "description": "False for a rule Exchange cannot remove through its admin tools, such as the junk filter, the automatic-reply rules or a rule that runs only in Outlook on the user's computer. Removing one by id fails, and removing every rule skips them",
+            "type": "boolean"
+          },
+          "deletesMessages": {
+            "description": "True when the rule moves the mail it matches to Deleted Items",
+            "type": "boolean"
+          },
+          "description": {
+            "description": "Exchange's wording of the rule's conditions and actions",
+            "nullable": true,
+            "type": "string"
+          },
+          "enabled": {
+            "description": "Null when the rule is not deletable: Exchange reports its automatic-reply rules as disabled even while they run",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "forwardsExternally": {
+            "description": "True when any recipient is outside the tenant's verified domains. Null when none is but at least one could not be checked",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "hidden": {
+            "description": "Exchange leaves the rule out of its normal list of the mailbox's rules",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The rule's id in Exchange, as digits",
+            "type": "string"
+          },
+          "name": {
+            "description": "The rule's name, including Exchange's own names for the rules it manages",
+            "nullable": true,
+            "type": "string"
+          },
+          "recipients": {
+            "description": "Where the rule forwards or redirects mail",
+            "items": {
+              "$ref": "#/components/schemas/mailboxInboxRuleRecipient"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "enabled",
+          "description",
+          "deletesMessages",
+          "hidden",
+          "deletable",
+          "forwardsExternally",
+          "recipients"
+        ],
+        "type": "object"
+      },
+      "mailboxInboxRuleList": {
+        "description": "The inbox rules on a mailbox",
+        "properties": {
+          "inboxRules": {
+            "description": "Every rule on the mailbox, including hidden rules and rules that Exchange does not let anyone delete",
+            "items": {
+              "$ref": "#/components/schemas/mailboxInboxRule"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "inboxRules"
+        ],
+        "type": "object"
+      },
+      "mailboxInboxRuleRecipient": {
+        "description": "A recipient an inbox rule forwards or redirects mail to",
+        "properties": {
+          "address": {
+            "description": "The address mail is delivered to, or null when it could not be looked up",
+            "nullable": true,
+            "type": "string"
+          },
+          "displayName": {
+            "description": "The recipient's name in the rule, or null when the rule gives no name. When inforcer cannot read the recipient's address, this holds the rule's own text for the recipient",
+            "nullable": true,
+            "type": "string"
+          },
+          "external": {
+            "description": "True when the address is outside the tenant's verified domains. Null when it could not be checked",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "kind": {
+            "description": "forward sends the mail on as a new message, forwardAsAttachment sends it attached to a new message, and redirect sends it on with its original sender",
+            "enum": [
+              "forward",
+              "forwardAsAttachment",
+              "redirect"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "address",
+          "displayName",
+          "external"
+        ],
+        "type": "object"
+      },
+      "mailboxMailApps": {
+        "description": "The mail apps the mailbox allows, as `updateTenantUserMailboxMailApps` takes them, or null when Exchange could not report them. True means the mailbox allows the app, but a tenant-wide policy can still block it, such as for POP or IMAP. An app is null when Exchange gives no value, which for exchangeWebServices means the organisation's setting applies",
+        "nullable": true,
+        "properties": {
+          "exchangeWebServices": {
+            "description": "Exchange Web Services, which some third-party mail and calendar apps use",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "imap": {
+            "description": "Mail apps that connect over IMAP",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "otherMailApps": {
+            "description": "Other phone mail apps, such as iPhone Mail and Gmail (Exchange ActiveSync)",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "outlookApp": {
+            "description": "The Outlook app on iOS and Android",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "outlookDesktop": {
+            "description": "Classic Outlook for Windows (MAPI). Outlook for Mac is outlookMac",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "outlookMac": {
+            "description": "The new Outlook for Mac. The older Outlook for Mac connects through exchangeWebServices",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "outlookWeb": {
+            "description": "Outlook on the web. Blocking it also blocks the new Outlook for Windows",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "pop": {
+            "description": "Mail apps that connect over POP",
+            "nullable": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "outlookWeb",
+          "outlookDesktop",
+          "outlookMac",
+          "exchangeWebServices",
+          "imap",
+          "pop",
+          "outlookApp",
+          "otherMailApps"
+        ],
+        "type": "object"
+      },
+      "mailboxMailAppsUpdate": {
+        "description": "A JSON Merge Patch (RFC 7396) of the mail apps the mailbox allows, with at least one app. Only the apps named change. Each is true to allow it or false to block it. No app can be cleared, so null is refused. A tenant-wide policy can still block an app this allows. Unknown properties are rejected",
+        "minProperties": 1,
+        "properties": {
+          "exchangeWebServices": {
+            "description": "Exchange Web Services, which some third-party mail and calendar apps use",
+            "type": "boolean"
+          },
+          "imap": {
+            "description": "Mail apps that connect over IMAP",
+            "type": "boolean"
+          },
+          "otherMailApps": {
+            "description": "Other phone mail apps, such as iPhone Mail and Gmail (Exchange ActiveSync)",
+            "type": "boolean"
+          },
+          "outlookApp": {
+            "description": "The Outlook app on iOS and Android",
+            "type": "boolean"
+          },
+          "outlookDesktop": {
+            "description": "Classic Outlook for Windows (MAPI). Outlook for Mac is outlookMac",
+            "type": "boolean"
+          },
+          "outlookMac": {
+            "description": "The new Outlook for Mac. The older Outlook for Mac connects through exchangeWebServices",
+            "type": "boolean"
+          },
+          "outlookWeb": {
+            "description": "Outlook on the web. Blocking it also blocks the new Outlook for Windows",
+            "type": "boolean"
+          },
+          "pop": {
+            "description": "Mail apps that connect over POP",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "mailboxMailGroup": {
+        "description": "A distribution list or mail-enabled security group, read from Microsoft Graph",
+        "properties": {
+          "displayName": {
+            "description": "The group's name in Microsoft Entra, or null when it has none",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "description": "The group's Microsoft Entra object id",
+            "format": "uuid",
+            "type": "string"
+          },
+          "mail": {
+            "description": "The group's email address",
+            "nullable": true,
+            "type": "string"
+          },
+          "type": {
+            "description": "mailEnabledSecurity for a mail-enabled security group, and distributionList for a distribution list",
+            "enum": [
+              "distributionList",
+              "mailEnabledSecurity"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "mail",
+          "type"
+        ],
+        "type": "object"
+      },
+      "mailboxMailGroupAdd": {
+        "description": "The mail group to add the user to. Unknown properties are rejected",
+        "properties": {
+          "groupId": {
+            "description": "The Microsoft Entra object id of a distribution list or mail-enabled security group",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "groupId"
+        ],
+        "type": "object"
+      },
+      "mailboxMailGroupList": {
+        "description": "The mail groups a tenant user is a direct member of",
+        "properties": {
+          "mailGroups": {
+            "description": "The distribution lists and mail-enabled security groups the user is a direct member of. The list does not include Microsoft 365 groups",
+            "items": {
+              "$ref": "#/components/schemas/mailboxMailGroup"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "mailGroups"
+        ],
+        "type": "object"
+      },
+      "mailboxPermission": {
+        "description": "One holder of one kind of permission on a mailbox",
+        "properties": {
+          "displayName": {
+            "description": "Their name, or Exchange's name for them when Microsoft Entra has no user for them",
+            "type": "string"
+          },
+          "inherited": {
+            "description": "The permission is given at a higher level, so removing it on this mailbox fails",
+            "type": "boolean"
+          },
+          "permission": {
+            "$ref": "#/components/schemas/mailboxPermissionKind"
+          },
+          "trusteeId": {
+            "description": "The Microsoft Entra object id of the user who holds it. Null when this holder could not be matched to a user, such as a deleted account or a group, and then it cannot be removed through this API. Also null when Exchange could not look the holder up just now, and then reading again may return it. A failed lookup of the holders' names is a 502",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "permission",
+          "trusteeId",
+          "displayName",
+          "inherited"
+        ],
+        "type": "object"
+      },
+      "mailboxPermissionGrant": {
+        "description": "A permission to give another user on the mailbox. Unknown properties are rejected",
+        "properties": {
+          "automapping": {
+            "description": "With fullAccess, whether Outlook adds the mailbox for the user. Only for fullAccess",
+            "type": "boolean"
+          },
+          "permission": {
+            "$ref": "#/components/schemas/mailboxPermissionKind"
+          },
+          "trusteeId": {
+            "description": "The Microsoft Entra object id of the user to give it to, not the mailbox's own user",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trusteeId",
+          "permission"
+        ],
+        "type": "object"
+      },
+      "mailboxPermissionKind": {
+        "description": "A permission another user can hold on a mailbox",
+        "enum": [
+          "fullAccess",
+          "sendAs",
+          "sendOnBehalf"
+        ],
+        "type": "string"
+      },
+      "mailboxPermissionList": {
+        "description": "Who holds permissions on a mailbox, and the kinds of permission Exchange could not read",
+        "properties": {
+          "permissions": {
+            "description": "The holders of each kind of permission that could be read. When unreadPermissions is not empty, the list is incomplete for those kinds",
+            "items": {
+              "$ref": "#/components/schemas/mailboxPermission"
+            },
+            "type": "array"
+          },
+          "unreadPermissions": {
+            "description": "The kinds of permission Exchange could not read just now, so their holders are missing from permissions. Empty when every kind was read. Read again before acting on a kind listed here",
+            "items": {
+              "$ref": "#/components/schemas/mailboxPermissionKind"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "permissions",
+          "unreadPermissions"
+        ],
+        "type": "object"
+      },
+      "mailboxSize": {
+        "description": "How much the mailbox holds, or null when Exchange could not report it",
+        "nullable": true,
+        "properties": {
+          "itemCount": {
+            "description": "The number of items in the mailbox, from Exchange's mailbox statistics",
+            "format": "int64",
+            "type": "integer"
+          },
+          "quotaBytes": {
+            "description": "The size at which the mailbox stops sending and receiving, or null when unlimited",
+            "format": "int64",
+            "nullable": true,
+            "type": "integer"
+          },
+          "usedBytes": {
+            "description": "The total size of the items in the mailbox, in bytes, from Exchange's mailbox statistics",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "usedBytes",
+          "itemCount",
+          "quotaBytes"
+        ],
+        "type": "object"
+      },
+      "mailboxTypeUpdate": {
+        "description": "A JSON Merge Patch (RFC 7396) of the mailbox's type, with at least one property. type cannot be cleared. Unknown properties are rejected",
+        "minProperties": 1,
+        "properties": {
+          "type": {
+            "description": "user is a mailbox someone signs in to, shared a mailbox others are given access to",
+            "enum": [
+              "user",
+              "shared"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "msTenantId": {
         "description": "A Microsoft Entra tenant id",
         "format": "uuid",
@@ -1428,6 +2431,45 @@
           }
         ],
         "description": "A problem details object for an operation that applied some of its steps or items and failed others"
+      },
+      "passwordProfile": {
+        "description": "The new user's initial password, and whether they must change it when they first sign in",
+        "properties": {
+          "forceChangePasswordNextSignIn": {
+            "description": "Whether the user must change the password when they next sign in",
+            "type": "boolean"
+          },
+          "password": {
+            "description": "The initial password, which must meet the tenant's password policy",
+            "format": "password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password",
+          "forceChangePasswordNextSignIn"
+        ],
+        "type": "object"
+      },
+      "passwordReset": {
+        "description": "A new password for the user, and whether they must change it when they next sign in",
+        "properties": {
+          "forceChangePasswordNextSignIn": {
+            "description": "Whether the user must change the password when they next sign in",
+            "type": "boolean"
+          },
+          "password": {
+            "description": "The new password, which must meet the tenant's password policy. A blank password, or one the policy rejects, is a 400 on password.",
+            "format": "password",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "password",
+          "forceChangePasswordNextSignIn"
+        ],
+        "type": "object"
       },
       "policy": {
         "description": "A policy of a tenant, in inforcer's policy format",
@@ -1679,6 +2721,13 @@
             "format": "date-time",
             "type": "string"
           },
+          "failedTenants": {
+            "description": "The tenants whose report the run left out, and why, for tenants where the API client holds the report type's run permissions (the tenant's licence is not checked here, unlike outputs). Empty while the run is running, and when it left none out. It is recorded just after the run's status, so it can be empty for a moment after the run finishes",
+            "items": {
+              "$ref": "#/components/schemas/failedTenant"
+            },
+            "type": "array"
+          },
           "outputCount": {
             "description": "The number of successful outputs. Null while running, or for a failed run with no outputs.",
             "minimum": 0,
@@ -1711,7 +2760,7 @@
             "type": "string"
           },
           "status": {
-            "description": "The run's status. completedWithErrors means at least one report failed to render, and failed means the run stopped with an error",
+            "description": "The run's status. completedWithErrors means at least one report failed to render, and failed means the run stopped with an error. A completed run can still have left tenants out: see failedTenants",
             "enum": [
               "pending",
               "running",
@@ -1739,7 +2788,8 @@
           "createdAt",
           "startedAt",
           "completedAt",
-          "outputCount"
+          "outputCount",
+          "failedTenants"
         ],
         "type": "object"
       },
@@ -1809,6 +2859,13 @@
       "reportRunOutputList": {
         "description": "The rendered outputs of a report run",
         "properties": {
+          "failedTenants": {
+            "description": "The tenants whose report the run left out, and why, for the same tenants as outputs. A tenant listed here is missing an output in at least one requested format, or is missing from the collated output",
+            "items": {
+              "$ref": "#/components/schemas/failedTenant"
+            },
+            "type": "array"
+          },
           "outputs": {
             "description": "The run's outputs for tenants where the API client can run that report type and the tenant holds its licence. A collated output appears only when those tenants include every tenant the run targeted",
             "items": {
@@ -1818,7 +2875,8 @@
           }
         },
         "required": [
-          "outputs"
+          "outputs",
+          "failedTenants"
         ],
         "type": "object"
       },
@@ -2382,6 +3440,146 @@
           "step",
           "status"
         ],
+        "type": "object"
+      },
+      "subscription": {
+        "description": "One Microsoft product the tenant subscribes to, with its seats totalled across every subscription to that product",
+        "properties": {
+          "appliesTo": {
+            "description": "Whether the SKU is assigned to users or to the whole tenant",
+            "enum": [
+              "user",
+              "company",
+              "unknown"
+            ],
+            "type": "string"
+          },
+          "capabilityStatus": {
+            "description": "Whether the subscription is active. warning is the grace period after it lapses, and unknown is a missing status or one Microsoft added after this version. Unlike `userLicense.capabilityStatus`, which passes Microsoft's value through as it is, this is camelCase.",
+            "enum": [
+              "enabled",
+              "warning",
+              "suspended",
+              "deleted",
+              "lockedOut",
+              "unknown"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "The SKU's display name, or null when it has no known display name",
+            "nullable": true,
+            "type": "string"
+          },
+          "sku": {
+            "description": "The SKU's part number, such as SPB",
+            "nullable": true,
+            "type": "string"
+          },
+          "skuId": {
+            "description": "The SKU's id, as `assignTenantUserLicenses` takes it",
+            "format": "uuid",
+            "type": "string"
+          },
+          "units": {
+            "$ref": "#/components/schemas/subscriptionUnits"
+          }
+        },
+        "required": [
+          "skuId",
+          "sku",
+          "name",
+          "capabilityStatus",
+          "appliesTo",
+          "units"
+        ],
+        "type": "object"
+      },
+      "subscriptionList": {
+        "description": "The Microsoft products a tenant subscribes to, in one response",
+        "properties": {
+          "subscriptions": {
+            "description": "One entry per SKU. The list leaves out any SKU without a skuId, because nobody can assign it",
+            "items": {
+              "$ref": "#/components/schemas/subscription"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "subscriptions"
+        ],
+        "type": "object"
+      },
+      "subscriptionUnits": {
+        "description": "A SKU's seat counts, totalled across every subscription to that product. A count Microsoft does not report is 0",
+        "properties": {
+          "available": {
+            "description": "Enabled seats not yet assigned, never below zero",
+            "format": "int32",
+            "type": "integer"
+          },
+          "consumed": {
+            "description": "Seats assigned to users",
+            "format": "int32",
+            "type": "integer"
+          },
+          "enabled": {
+            "description": "Seats the tenant has paid for and can use",
+            "format": "int32",
+            "type": "integer"
+          },
+          "lockedOut": {
+            "description": "Seats cancelled and locked out",
+            "format": "int32",
+            "type": "integer"
+          },
+          "suspended": {
+            "description": "Seats that can no longer be assigned and will be removed",
+            "format": "int32",
+            "type": "integer"
+          },
+          "warning": {
+            "description": "Seats in the grace period after the subscription lapsed",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "consumed",
+          "available",
+          "suspended",
+          "warning",
+          "lockedOut"
+        ],
+        "type": "object"
+      },
+      "temporaryAccessPassCreate": {
+        "additionalProperties": false,
+        "description": "Settings for a new Temporary Access Pass. A lifetimeInMinutes or usableOnce left out takes the tenant's policy default, and a pass with no startDateTime is usable at once",
+        "example": {
+          "lifetimeInMinutes": 60,
+          "usableOnce": true
+        },
+        "properties": {
+          "lifetimeInMinutes": {
+            "description": "How long the pass lasts, in minutes. It must also be within the tenant's policy, or it is a 400 on lifetimeInMinutes. Left out, the tenant's default lifetime applies",
+            "format": "int32",
+            "maximum": 43200,
+            "minimum": 10,
+            "type": "integer"
+          },
+          "startDateTime": {
+            "description": "When the pass becomes usable, with an offset. A time in the past is a 400 on startDateTime. Left out, the pass is usable at once",
+            "format": "date-time",
+            "type": "string"
+          },
+          "usableOnce": {
+            "description": "Whether the pass can be used only once. Left out, the tenant's policy decides. False is a 400 on usableOnce when the policy requires one-time use",
+            "type": "boolean"
+          }
+        },
         "type": "object"
       },
       "tenant": {
@@ -3228,6 +4426,120 @@
         ],
         "type": "object"
       },
+      "userAuthenticationMethod": {
+        "description": "An authentication method a Microsoft Entra user has registered. The API never returns secrets, such as passwords and Temporary Access Pass codes",
+        "properties": {
+          "createdDateTime": {
+            "description": "When the method was registered, or null when Microsoft Entra does not record it",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "deletable": {
+            "description": "Whether inforcer can delete the method. False for `password`, `externalAuthentication` and `other`",
+            "type": "boolean"
+          },
+          "displayName": {
+            "description": "The device or key name, for Microsoft Authenticator, passkeys, Windows Hello for Business, platform credentials and hardware OATH tokens. Null for other types",
+            "nullable": true,
+            "type": "string"
+          },
+          "emailAddress": {
+            "description": "The email address, for an `email` method. Null for other types",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "description": "The method's Microsoft Entra id. Usually a uuid, but not for every type (a passkey's id is not). The password and each phone type have the same id for every user.",
+            "type": "string"
+          },
+          "phoneNumber": {
+            "description": "The phone number, for a `phone` method. Null for other types",
+            "nullable": true,
+            "type": "string"
+          },
+          "phoneType": {
+            "description": "Which of the user's phones it is, for a `phone` method. Null for other types",
+            "enum": [
+              "mobile",
+              "alternateMobile",
+              "office",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "type": {
+            "description": "The kind of method. `passkey` is a FIDO2 security key or passkey (Microsoft Graph's `fido2AuthenticationMethod`). `microsoftAuthenticator` includes the app's passwordless phone sign-in. `platformCredential` is Platform SSO on macOS. `other` is a kind this version does not name yet. More values may be added, so treat a value you do not know as `other`.",
+            "enum": [
+              "password",
+              "phone",
+              "email",
+              "microsoftAuthenticator",
+              "passkey",
+              "windowsHelloForBusiness",
+              "platformCredential",
+              "temporaryAccessPass",
+              "softwareOath",
+              "hardwareOath",
+              "qrCodePin",
+              "externalAuthentication",
+              "other"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "displayName",
+          "createdDateTime",
+          "deletable",
+          "phoneNumber",
+          "phoneType",
+          "emailAddress"
+        ],
+        "type": "object"
+      },
+      "userAuthenticationMethodList": {
+        "description": "All of a Microsoft Entra user's authentication methods, in one response",
+        "properties": {
+          "authenticationMethods": {
+            "description": "The authentication methods the user has registered, in no guaranteed order",
+            "items": {
+              "$ref": "#/components/schemas/userAuthenticationMethod"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "authenticationMethods"
+        ],
+        "type": "object"
+      },
+      "userCreate": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/userProfile"
+          },
+          {
+            "properties": {
+              "passwordProfile": {
+                "$ref": "#/components/schemas/passwordProfile"
+              }
+            },
+            "required": [
+              "accountEnabled",
+              "displayName",
+              "mailNickname",
+              "userPrincipalName",
+              "passwordProfile"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "The profile and initial password of a new Microsoft Entra user"
+      },
       "userDevice": {
         "description": "A Microsoft Entra device the user owns, as Microsoft Entra records it",
         "properties": {
@@ -3375,6 +4687,31 @@
         ],
         "type": "object"
       },
+      "userGroupsChange": {
+        "description": "The groups to add the user to and remove them from. At least one group id in all, and a group in only one of the lists",
+        "minProperties": 1,
+        "properties": {
+          "add": {
+            "description": "The Microsoft Entra object ids of the groups to add the user to. A repeated id is ignored",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
+          "remove": {
+            "description": "The Microsoft Entra object ids of the groups to remove the user from. A repeated id is ignored",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "userLicense": {
         "description": "A licence assigned to the user, with the state of the tenant's subscription to its SKU",
         "properties": {
@@ -3426,6 +4763,30 @@
         ],
         "type": "object"
       },
+      "userLicenseAssignment": {
+        "description": "Send at least one licence. A refused request that both adds and removes is a 400 on body.",
+        "properties": {
+          "addSkuIds": {
+            "description": "The skuIds to give the user, as in assignedLicenses. A licence with no free seat, not subscribed to, or conflicting with the user's other licences is a 400.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "removeSkuIds": {
+            "description": "The skuIds to take from the user. A licence the user gets through a group is a 400.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "userList": {
         "description": "A page of a tenant's Microsoft Entra users, sorted by display name, with a continuationToken for the next page",
         "properties": {
@@ -3469,6 +4830,182 @@
         "required": [
           "id"
         ],
+        "type": "object"
+      },
+      "userProfile": {
+        "description": "A user's profile fields. A null leaves a field empty",
+        "properties": {
+          "accountEnabled": {
+            "description": "Whether the user can sign in. False blocks sign-in but does not end the user's existing sessions, which last until their tokens expire",
+            "type": "boolean"
+          },
+          "businessPhones": {
+            "description": "At most one number, as Microsoft Entra allows",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 1,
+            "nullable": true,
+            "type": "array"
+          },
+          "city": {
+            "description": "The city where the user is based",
+            "maxLength": 128,
+            "minLength": 1,
+            "nullable": true,
+            "type": "string"
+          },
+          "companyName": {
+            "description": "The name of the company the user works for",
+            "maxLength": 64,
+            "minLength": 1,
+            "nullable": true,
+            "type": "string"
+          },
+          "country": {
+            "description": "The country or region where the user is based, such as United Kingdom",
+            "maxLength": 128,
+            "minLength": 1,
+            "nullable": true,
+            "type": "string"
+          },
+          "department": {
+            "description": "The department the user works in",
+            "maxLength": 64,
+            "minLength": 1,
+            "nullable": true,
+            "type": "string"
+          },
+          "displayName": {
+            "description": "The user's name as shown in Microsoft Entra and address lists",
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "employeeId": {
+            "description": "The user's employee id in their organisation",
+            "maxLength": 16,
+            "minLength": 1,
+            "nullable": true,
+            "type": "string"
+          },
+          "employeeType": {
+            "description": "The kind of worker the user is, such as Employee or Contractor",
+            "maxLength": 64,
+            "minLength": 1,
+            "nullable": true,
+            "type": "string"
+          },
+          "givenName": {
+            "description": "The user's first name",
+            "maxLength": 64,
+            "minLength": 1,
+            "nullable": true,
+            "type": "string"
+          },
+          "jobTitle": {
+            "description": "The user's job title",
+            "maxLength": 128,
+            "minLength": 1,
+            "nullable": true,
+            "type": "string"
+          },
+          "mail": {
+            "description": "The user's primary email address",
+            "format": "email",
+            "minLength": 1,
+            "type": "string"
+          },
+          "mailNickname": {
+            "description": "The user's mail alias",
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "managerId": {
+            "description": "The Microsoft Entra object id of the user's manager",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "mobilePhone": {
+            "description": "The user's primary mobile phone number",
+            "maxLength": 64,
+            "minLength": 1,
+            "nullable": true,
+            "type": "string"
+          },
+          "officeLocation": {
+            "description": "The user's office location",
+            "maxLength": 128,
+            "minLength": 1,
+            "nullable": true,
+            "type": "string"
+          },
+          "otherMails": {
+            "description": "The user's additional email addresses, such as a personal address",
+            "items": {
+              "format": "email",
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "postalCode": {
+            "description": "The postal code of the user's address",
+            "maxLength": 40,
+            "minLength": 1,
+            "nullable": true,
+            "type": "string"
+          },
+          "preferredLanguage": {
+            "description": "The user's preferred language, as an ISO 639-1 code with a country code, such as en-GB",
+            "maxLength": 64,
+            "minLength": 1,
+            "nullable": true,
+            "type": "string"
+          },
+          "state": {
+            "description": "The state or province in the user's address",
+            "maxLength": 128,
+            "minLength": 1,
+            "nullable": true,
+            "type": "string"
+          },
+          "streetAddress": {
+            "description": "The street address of the user's place of work",
+            "maxLength": 1024,
+            "minLength": 1,
+            "nullable": true,
+            "type": "string"
+          },
+          "surname": {
+            "description": "The user's last name",
+            "maxLength": 64,
+            "minLength": 1,
+            "nullable": true,
+            "type": "string"
+          },
+          "usageLocation": {
+            "description": "The ISO 3166 two-letter country code where the user's licences are used, such as GB",
+            "nullable": true,
+            "pattern": "^[A-Za-z]{2}$",
+            "type": "string"
+          },
+          "userPrincipalName": {
+            "description": "The user's sign-in name, such as jo.bloggs@contoso.com",
+            "minLength": 1,
+            "type": "string"
+          },
+          "userType": {
+            "description": "Whether the user is a member or a guest of the tenant. A new user is a Member when this is left out",
+            "enum": [
+              "Member",
+              "Guest"
+            ],
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "userRole": {
@@ -3586,6 +5123,15 @@
           "isMfaCapable"
         ],
         "type": "object"
+      },
+      "userUpdate": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/userProfile"
+          }
+        ],
+        "description": "A JSON Merge Patch (RFC 7396) of the profile, with at least one property. A property left out is kept, and null clears it, except displayName, mailNickname, userPrincipalName, mail and userType, which cannot be cleared. accountEnabled cannot be cleared either. A null managerId removes the manager. Unknown properties are rejected",
+        "minProperties": 1
       },
       "validationProblem": {
         "allOf": [
@@ -3959,7 +5505,7 @@
     },
     "/v1/reports/runs/{reportRunId}/outputs": {
       "get": {
-        "description": "Lists the rendered outputs of a finished report run, for tenants where the API client can run that report type and the tenant holds its licence. The list includes a collated output only when those tenants include every tenant the run targeted",
+        "description": "Lists the rendered outputs of a finished report run, for tenants where the API client can run that report type and the tenant holds its licence. The list includes a collated output only when those tenants include every tenant the run targeted. failedTenants lists those tenants whose report the run left out, and why",
         "operationId": "listReportRunOutputs",
         "parameters": [
           {
@@ -4560,6 +6106,124 @@
         "tags": [
           "Groups"
         ]
+      },
+      "post": {
+        "description": "Adds users to a tenant's Microsoft Entra group and removes others from it, in one call. inforcer changes each user on its own, so a user who cannot be added does not stop the removals. A user already in the group, or not in it, counts as done, so you can safely repeat a request. This operation cannot change the members of role-assignable groups, dynamic groups, distribution lists or mail-enabled security groups",
+        "operationId": "changeTenantGroupMembers",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The group's Microsoft Entra object id",
+            "in": "path",
+            "name": "groupId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "add": [
+                  "5f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d5e"
+                ],
+                "remove": [
+                  "6a7b8c9d-0e1f-4a2b-9c3d-4e5f6a7b8c9d"
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/groupMembersChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "inforcer applied every change. A GET can take a few seconds to show them"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/validationProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/partialProblem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "The request is invalid, or the group's members cannot change. When inforcer applied some changes but a user refused its change, `results` lists each user"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/partialProblem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Microsoft Entra reported a conflict, or the msTenantId matches more than one tenant. When inforcer applied some changes, or the users failed for different reasons, `results` lists each user"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/partialProblem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "A service the request depends on failed. When inforcer applied some changes, or the users failed for different reasons, `results` lists each user"
+          }
+        },
+        "summary": "Change tenant group's members",
+        "tags": [
+          "Groups"
+        ]
       }
     },
     "/v1/tenants/{msTenantId}/policies": {
@@ -4658,6 +6322,60 @@
         ]
       }
     },
+    "/v1/tenants/{msTenantId}/subscriptions": {
+      "get": {
+        "description": "Lists the Microsoft products a tenant subscribes to, one entry per SKU, with its free seats. Pass a skuId to `assignTenantUserLicenses` to give a user that licence.",
+        "operationId": "listTenantSubscriptions",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/subscriptionList"
+                }
+              }
+            },
+            "description": "All of the tenant's subscriptions, in one response"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "List tenant subscriptions",
+        "tags": [
+          "Subscriptions"
+        ]
+      }
+    },
     "/v1/tenants/{msTenantId}/users": {
       "get": {
         "description": "Lists a tenant's Microsoft Entra users by display name, a page at a time",
@@ -4723,6 +6441,79 @@
         "tags": [
           "Users"
         ]
+      },
+      "post": {
+        "description": "Creates a Microsoft Entra user in a tenant",
+        "operationId": "createTenantUser",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/userCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/createdUser"
+                }
+              }
+            },
+            "description": "The user was created",
+            "headers": {
+              "Location": {
+                "description": "The created user's URL",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Create tenant user",
+        "tags": [
+          "Users"
+        ]
       }
     },
     "/v1/tenants/{msTenantId}/users/{userId}": {
@@ -4781,6 +6572,2572 @@
         "tags": [
           "Users"
         ]
+      },
+      "patch": {
+        "description": "Updates a tenant's Microsoft Entra user's profile, manager and whether they can sign in. Microsoft Entra refuses most changes to a user who syncs from on-premises Active Directory, so those return a 400 saying to change the user there.",
+        "operationId": "updateTenantUser",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/userUpdate"
+              }
+            },
+            "application/merge-patch+json": {
+              "schema": {
+                "$ref": "#/components/schemas/userUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "The user was updated. A GET can take a few seconds to show the changes"
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/partialProblem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "A service the request depends on failed. When inforcer saved the other changes but could not change the manager, `results` lists each step"
+          }
+        },
+        "summary": "Update tenant user",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/tenants/{msTenantId}/users/{userId}/assignLicenses": {
+      "post": {
+        "description": "Adds and removes a tenant's Microsoft Entra user's licences in one call. If Microsoft Entra refuses any licence, nothing changes. Removing a licence the user does not have succeeds. Adding a licence enables all its service plans, including any disabled on a licence the user already has. Adding a licence to a user with no usage location returns a 400, since Microsoft Entra refuses it.",
+        "operationId": "assignTenantUserLicenses",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/userLicenseAssignment"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "The licences were assigned and removed"
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Assign tenant user licences",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/tenants/{msTenantId}/users/{userId}/authenticationMethods": {
+      "get": {
+        "description": "Lists the authentication methods a tenant's Microsoft Entra user has registered, such as their password, phones, Microsoft Authenticator and passkeys. The API never returns secrets, such as passwords and Temporary Access Pass codes.",
+        "operationId": "listTenantUserAuthenticationMethods",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/userAuthenticationMethodList"
+                }
+              }
+            },
+            "description": "All of the user's authentication methods, in one response, in no guaranteed order"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "List tenant user authentication methods",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/tenants/{msTenantId}/users/{userId}/authenticationMethods/temporaryAccessPasses": {
+      "post": {
+        "description": "Creates a Temporary Access Pass for a tenant's Microsoft Entra user and returns the pass. Only this response contains the pass, and nobody can read it again, so the response is never cached. A user has at most one pass, so a new pass replaces any pass the user already has. A lifetimeInMinutes or usableOnce left out takes the tenant's authentication methods policy default, and a pass with no startDateTime is usable at once. A lifetime, start or one-time use that the policy does not allow returns a 400 on that property, with Microsoft Entra's reason. When the policy does not allow a pass for the user, for example because the tenant has turned off Temporary Access Pass, the response is a 400 with the reason as `detail`. Microsoft Entra applies a policy change after a short delay. The pass appears in `listTenantUserAuthenticationMethods`, and `deleteTenantUserAuthenticationMethod` deletes it.",
+        "operationId": "createTenantUserTemporaryAccessPass",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/temporaryAccessPassCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/createdTemporaryAccessPass"
+                }
+              }
+            },
+            "description": "The pass was created",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always `no-store`, because the body holds the pass",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Create tenant user Temporary Access Pass",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/tenants/{msTenantId}/users/{userId}/authenticationMethods/{methodId}": {
+      "delete": {
+        "description": "Deletes one of a tenant's Microsoft Entra user's authentication methods, such as a phone, Microsoft Authenticator or a passkey, so the user can no longer sign in with it. You can delete only a method that `listTenantUserAuthenticationMethods` returns with `deletable` true. Any other method returns a 400, with the reason under `errors.methodId`. Microsoft Entra can still refuse a deletable method, for example the user's default method while another phone remains. That returns a 400 with the reason as `detail`. A 404 means the tenant, the user or the method does not exist. Microsoft Entra's reads lag its changes, so for a short time the list can show a deleted method or miss a new one.",
+        "operationId": "deleteTenantUserAuthenticationMethod",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The method's `id` from `listTenantUserAuthenticationMethods`. Usually a uuid, but a passkey's id is not",
+            "in": "path",
+            "name": "methodId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The authentication method was deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Delete tenant user authentication method",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/tenants/{msTenantId}/users/{userId}/groups": {
+      "post": {
+        "description": "Adds a tenant's Microsoft Entra user to groups and removes them from others, in one call. inforcer changes each group on its own, so a group that refuses the add does not stop the removals. To move a user without the risk of leaving them in neither group, add the new group first, then remove the old one in a second call once the add succeeds. A group the user is already in, or is not in, counts as done, so you can safely repeat a request. This operation cannot change the members of role-assignable groups, dynamic groups, distribution lists or mail-enabled security groups",
+        "operationId": "changeTenantUserGroups",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "add": [
+                  "5f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d5e"
+                ],
+                "remove": [
+                  "6a7b8c9d-0e1f-4a2b-9c3d-4e5f6a7b8c9d"
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/userGroupsChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "inforcer applied every change. A GET can take a few seconds to show them"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/validationProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/partialProblem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "The request is invalid. When inforcer applied some changes but a group refused its change, `results` lists each group"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/partialProblem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Microsoft Entra reported a conflict, or the msTenantId matches more than one tenant. When inforcer applied some changes, or the groups failed for different reasons, `results` lists each group"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/partialProblem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "A service the request depends on failed. When inforcer applied some changes, or the groups failed for different reasons, `results` lists each group"
+          }
+        },
+        "summary": "Change tenant user's groups",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/tenants/{msTenantId}/users/{userId}/mailbox": {
+      "get": {
+        "description": "Returns a tenant user's mailbox as Exchange Online holds it now: its type, size, archive, litigation hold, email addresses, address list visibility, forwarding and the mail apps it allows. A user with no mailbox returns a 404. A user mailbox Exchange took offline because the user has no licence that includes Exchange Online returns a 409 with the title `Mailbox offline`. Assigning a licence within 30 days of its removal brings it back, or Exchange deletes it.",
+        "operationId": "getTenantUserMailbox",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mailbox"
+                }
+              }
+            },
+            "description": "The mailbox",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always `no-store`, because queued changes can alter the mailbox at any time",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Get tenant user mailbox",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/tenants/{msTenantId}/users/{userId}/mailbox/actions/{actionId}": {
+      "get": {
+        "description": "Returns a change to a tenant user's mailbox and its progress, whether someone asked for it through this API or in inforcer. `queued` means the change has not started, often because it waits for an earlier change to the same mailbox. `running` means inforcer is applying it, `succeeded` means Exchange shows the change, and `failed` means it failed, with the reason in `error`.",
+        "operationId": "getTenantUserMailboxAction",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The action's id, from the 202 that queued it",
+            "in": "path",
+            "name": "actionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mailboxAction"
+                }
+              }
+            },
+            "description": "The action",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always `no-store`, because the action's status changes as it runs",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          }
+        },
+        "summary": "Get tenant user mailbox action",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/tenants/{msTenantId}/users/{userId}/mailbox/addressListVisibility": {
+      "patch": {
+        "description": "Hides a tenant user's mailbox from the address lists, or shows it again. Outlook's address book can take up to 48 hours to show the change. Setting the value it already has succeeds. inforcer queues the change and applies it in Exchange Online after it responds, so the response is a 202 with the action's id. Read the action with `getTenantUserMailboxAction` until it succeeds or fails, and before you make a change that depends on it. inforcer applies changes to one mailbox one at a time, in the order it accepted them, and confirms each in Exchange before it starts the next. Allow about a minute for each change to the same mailbox. An action still waiting for its turn an hour after it started fails with `MailboxBusy`. Every request queues a new action, even one that repeats an earlier change, so do not send a change again while its action is queued or running. A request for a Global Administrator's mailbox returns a 400. A request for a user with no mailbox returns a 202, and the action fails.",
+        "operationId": "updateTenantUserMailboxAddressListVisibility",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/mailboxAddressListVisibilityUpdate"
+              }
+            },
+            "application/merge-patch+json": {
+              "schema": {
+                "$ref": "#/components/schemas/mailboxAddressListVisibilityUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mailboxActionAccepted"
+                }
+              }
+            },
+            "description": "The change is queued"
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Update tenant user mailbox address list visibility",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/tenants/{msTenantId}/users/{userId}/mailbox/archive": {
+      "patch": {
+        "description": "Turns on a tenant user's online archive. This operation can only turn the archive on, so enabled false returns a 400. Turning on an archive that is already on succeeds. Mail moves into the archive when the tenant's retention policy moves it, not straight away. A user who syncs from on-premises returns a 400, because on-premises Exchange turns on their archive. inforcer queues the change and applies it in Exchange Online after it responds, so the response is a 202 with the action's id. Read the action with `getTenantUserMailboxAction` until it succeeds or fails, and before you make a change that depends on it. inforcer applies changes to one mailbox one at a time, in the order it accepted them, and confirms each in Exchange before it starts the next. Allow about a minute for each change to the same mailbox. An action still waiting for its turn an hour after it started fails with `MailboxBusy`. A request for a Global Administrator's mailbox returns a 400. A request for a user with no mailbox, or for a mailbox that is not a user or shared mailbox, such as a room, returns a 202, and the action fails.",
+        "operationId": "updateTenantUserMailboxArchive",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/mailboxArchiveUpdate"
+              }
+            },
+            "application/merge-patch+json": {
+              "schema": {
+                "$ref": "#/components/schemas/mailboxArchiveUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mailboxActionAccepted"
+                }
+              }
+            },
+            "description": "The change is queued"
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Update tenant user mailbox archive",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/tenants/{msTenantId}/users/{userId}/mailbox/autoReply": {
+      "get": {
+        "description": "Returns a tenant user's automatic replies with the properties `updateTenantUserMailboxAutoReply` takes, so you can change them and send them back. Leave out a property that is null here, and send only status to turn replies off. When simplified is true, a message had formatting that this API cannot keep, such as a link, table or colour. The response leaves that formatting out, and sending the message back saves it without that formatting. A user with no mailbox returns a 404. A user mailbox Exchange took offline because the user has no licence that includes Exchange Online returns a 409 with the title `Mailbox offline`.",
+        "operationId": "getTenantUserMailboxAutoReply",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mailboxAutoReply"
+                }
+              }
+            },
+            "description": "The automatic replies",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always `no-store`, because queued changes can alter the mailbox at any time",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Get tenant user mailbox automatic replies",
+        "tags": [
+          "Users"
+        ]
+      },
+      "patch": {
+        "description": "Turns a tenant user's automatic replies on, schedules them, or turns them off. Exchange sets the replies as a whole, so send status every time, with the messages and audience it needs. The schema says which properties each status needs, and a body that breaks one of its rules returns a 400. Sending the replies it already has succeeds. inforcer queues the change and applies it in Exchange Online after it responds, so the response is a 202 with the action's id. Read the action with `getTenantUserMailboxAction` until it succeeds or fails, and before you make a change that depends on it. inforcer applies changes to one mailbox one at a time, in the order it accepted them, and confirms each in Exchange before it starts the next. Allow about a minute for each change to the same mailbox. An action still waiting for its turn an hour after it started fails with `MailboxBusy`. Every request queues a new action, even one that repeats an earlier change, so do not send a change again while its action is queued or running. A request for a Global Administrator's mailbox returns a 400. A request for a user with no mailbox returns a 202, and the action fails.",
+        "operationId": "updateTenantUserMailboxAutoReply",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/mailboxAutoReplyUpdate"
+              }
+            },
+            "application/merge-patch+json": {
+              "schema": {
+                "$ref": "#/components/schemas/mailboxAutoReplyUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mailboxActionAccepted"
+                }
+              }
+            },
+            "description": "The change is queued"
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Update tenant user mailbox automatic replies",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/tenants/{msTenantId}/users/{userId}/mailbox/calendarAccess": {
+      "get": {
+        "description": "Lists who has access to a tenant user's calendar, with the role and the trusteeId that `grantTenantUserMailboxCalendarAccess` and `removeTenantUserMailboxCalendarAccess` take. When inforcer cannot read the holders' names from Microsoft Entra, the response is a 502, so retry. A user with no mailbox returns a 404. A user mailbox Exchange took offline because the user has no licence that includes Exchange Online returns a 409 with the title `Mailbox offline`.",
+        "operationId": "listTenantUserMailboxCalendarAccess",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mailboxCalendarAccessList"
+                }
+              }
+            },
+            "description": "Everyone with access to the calendar, in one response, in no guaranteed order",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always `no-store`, because queued changes can alter the mailbox at any time",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "List tenant user mailbox calendar access",
+        "tags": [
+          "Users"
+        ]
+      },
+      "post": {
+        "description": "Shares a tenant user's calendar with another member of the tenant as a reviewer, editor or delegate, or changes the role of a user who already has access. A guest, the mailbox's own user or an id that is not a user in the tenant returns a 400. Sharing with the role the user already has succeeds. inforcer queues the change and applies it in Exchange Online after it responds, so the response is a 202 with the action's id. Read the action with `getTenantUserMailboxAction` until it succeeds or fails, and before you make a change that depends on it. inforcer applies changes to one mailbox one at a time, in the order it accepted them, and confirms each in Exchange before it starts the next. Allow about a minute for each change to the same mailbox. An action still waiting for its turn an hour after it started fails with `MailboxBusy`. Every request queues a new action, even one that repeats an earlier change, so do not send a change again while its action is queued or running. A request for a Global Administrator's mailbox returns a 400. A request for a user with no mailbox returns a 202, and the action fails.",
+        "operationId": "grantTenantUserMailboxCalendarAccess",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/mailboxCalendarAccessGrant"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mailboxActionAccepted"
+                }
+              }
+            },
+            "description": "The change is queued"
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Grant tenant user mailbox calendar access",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/tenants/{msTenantId}/users/{userId}/mailbox/calendarAccess/{trusteeId}": {
+      "delete": {
+        "description": "Takes another user's access to a tenant user's calendar away, whatever their role. The mailbox's own user returns a 400. Removing access the user does not have succeeds. inforcer queues the change and applies it in Exchange Online after it responds, so the response is a 202 with the action's id. Read the action with `getTenantUserMailboxAction` until it succeeds or fails, and before you make a change that depends on it. inforcer applies changes to one mailbox one at a time, in the order it accepted them, and confirms each in Exchange before it starts the next. Allow about a minute for each change to the same mailbox. An action still waiting for its turn an hour after it started fails with `MailboxBusy`. Every request queues a new action, even one that repeats an earlier change, so do not send a change again while its action is queued or running. A request for a Global Administrator's mailbox returns a 400. A request for a user with no mailbox returns a 202, and the action fails.",
+        "operationId": "removeTenantUserMailboxCalendarAccess",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The Microsoft Entra object id of the user who has access",
+            "in": "path",
+            "name": "trusteeId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mailboxActionAccepted"
+                }
+              }
+            },
+            "description": "The change is queued"
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Remove tenant user mailbox calendar access",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/tenants/{msTenantId}/users/{userId}/mailbox/emailAddresses": {
+      "post": {
+        "description": "Adds an email address to a tenant user's mailbox, and with primary makes it the main one. The address's domain must be verified in the tenant. A user who syncs from on-premises Active Directory returns a 400, because their addresses change there. Adding an address the mailbox already has succeeds. inforcer queues the change and applies it in Exchange Online after it responds, so the response is a 202 with the action's id. Read the action with `getTenantUserMailboxAction` until it succeeds or fails, and before you make a change that depends on it. inforcer applies changes to one mailbox one at a time, in the order it accepted them, and confirms each in Exchange before it starts the next. Allow about a minute for each change to the same mailbox. An action still waiting for its turn an hour after it started fails with `MailboxBusy`. Every request queues a new action, even one that repeats an earlier change, so do not send a change again while its action is queued or running. A request for a Global Administrator's mailbox returns a 400. A request for a user with no mailbox returns a 202, and the action fails.",
+        "operationId": "addTenantUserMailboxEmailAddress",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/mailboxEmailAddressAdd"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mailboxActionAccepted"
+                }
+              }
+            },
+            "description": "The change is queued"
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Add tenant user mailbox email address",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/tenants/{msTenantId}/users/{userId}/mailbox/emailAddresses/{address}": {
+      "delete": {
+        "description": "Removes an email address from a tenant user's mailbox. Removing an address it no longer has succeeds. A user who syncs from on-premises Active Directory returns a 400, because their addresses change there. Removing the main address or the sign-in address returns a 400. To replace the main address, make another address the main one, wait for that action to succeed, then remove the old address. If that still returns a 400, try again a few minutes later. inforcer queues the change and applies it in Exchange Online after it responds, so the response is a 202 with the action's id. Read the action with `getTenantUserMailboxAction` until it succeeds or fails, and before you make a change that depends on it. inforcer applies changes to one mailbox one at a time, in the order it accepted them, and confirms each in Exchange before it starts the next. Allow about a minute for each change to the same mailbox. An action still waiting for its turn an hour after it started fails with `MailboxBusy`. Every request queues a new action, even one that repeats an earlier change, so do not send a change again while its action is queued or running. A request for a Global Administrator's mailbox returns a 400. A request for a user with no mailbox returns a 202, and the action fails.",
+        "operationId": "removeTenantUserMailboxEmailAddress",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The email address to remove, such as jo.bloggs@contoso.com",
+            "in": "path",
+            "name": "address",
+            "required": true,
+            "schema": {
+              "format": "email",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mailboxActionAccepted"
+                }
+              }
+            },
+            "description": "The change is queued"
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Remove tenant user mailbox email address",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/tenants/{msTenantId}/users/{userId}/mailbox/forwarding": {
+      "delete": {
+        "description": "Turns off a tenant user's mail forwarding, to a user and to an address. Repeating it when nothing forwards succeeds. inforcer queues the change and applies it in Exchange Online after it responds, so the response is a 202 with the action's id. Read the action with `getTenantUserMailboxAction` until it succeeds or fails, and before you make a change that depends on it. inforcer applies changes to one mailbox one at a time, in the order it accepted them, and confirms each in Exchange before it starts the next. Allow about a minute for each change to the same mailbox. An action still waiting for its turn an hour after it started fails with `MailboxBusy`. Every request queues a new action, even one that repeats an earlier change, so do not send a change again while its action is queued or running. A request for a Global Administrator's mailbox returns a 400. A request for a user with no mailbox returns a 202, and the action fails.",
+        "operationId": "removeTenantUserMailboxForwarding",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mailboxActionAccepted"
+                }
+              }
+            },
+            "description": "The change is queued"
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Remove tenant user mailbox forwarding",
+        "tags": [
+          "Users"
+        ]
+      },
+      "patch": {
+        "description": "Forwards a tenant user's mail to one other user in the tenant or to one address on the tenant's verified domains. Forwarding has one target, so setting one replaces the other. To stop forwarding, use `removeTenantUserMailboxForwarding`. A request returns a 400 for the mailbox's own address or user, a guest, a user with no email address, an id that is not a user in the tenant, or an address outside the verified domains, including a user's address. Setting the forwarding it already has succeeds. inforcer queues the change and applies it in Exchange Online after it responds, so the response is a 202 with the action's id. Read the action with `getTenantUserMailboxAction` until it succeeds or fails, and before you make a change that depends on it. inforcer applies changes to one mailbox one at a time, in the order it accepted them, and confirms each in Exchange before it starts the next. Allow about a minute for each change to the same mailbox. An action still waiting for its turn an hour after it started fails with `MailboxBusy`. Every request queues a new action, even one that repeats an earlier change, so do not send a change again while its action is queued or running. A request for a Global Administrator's mailbox returns a 400. A request for a user with no mailbox returns a 202, and the action fails.",
+        "operationId": "updateTenantUserMailboxForwarding",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/mailboxForwardingUpdate"
+              }
+            },
+            "application/merge-patch+json": {
+              "schema": {
+                "$ref": "#/components/schemas/mailboxForwardingUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mailboxActionAccepted"
+                }
+              }
+            },
+            "description": "The change is queued"
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Update tenant user mailbox forwarding",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/tenants/{msTenantId}/users/{userId}/mailbox/inboxRules": {
+      "delete": {
+        "description": "Removes every inbox rule from a tenant user's mailbox. Send `all=true` to confirm. Exchange keeps the rules it cannot remove, such as the junk filter. A mailbox with no rules succeeds. inforcer queues the change and applies it in Exchange Online after it responds, so the response is a 202 with the action's id. Read the action with `getTenantUserMailboxAction` until it succeeds or fails, and before you make a change that depends on it. inforcer applies changes to one mailbox one at a time, in the order it accepted them, and confirms each in Exchange before it starts the next. Allow about a minute for each change to the same mailbox. An action still waiting for its turn an hour after it started fails with `MailboxBusy`. Every request queues a new action, even one that repeats an earlier change, so do not send a change again while its action is queued or running. A request for a Global Administrator's mailbox returns a 400. A request for a user with no mailbox returns a 202, and the action fails.",
+        "operationId": "removeAllTenantUserMailboxInboxRules",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Must be true, to confirm that you mean to remove every inbox rule",
+            "in": "query",
+            "name": "all",
+            "required": true,
+            "schema": {
+              "enum": [
+                true
+              ],
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mailboxActionAccepted"
+                }
+              }
+            },
+            "description": "The change is queued"
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Remove tenant user mailbox inbox rules",
+        "tags": [
+          "Users"
+        ]
+      },
+      "get": {
+        "description": "Lists the inbox rules on a tenant user's mailbox, including where each forwards or redirects mail. id is the ruleId `removeTenantUserMailboxInboxRule` takes. A user with no mailbox returns a 404. A user mailbox Exchange took offline because the user has no licence that includes Exchange Online returns a 409 with the title `Mailbox offline`.",
+        "operationId": "listTenantUserMailboxInboxRules",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mailboxInboxRuleList"
+                }
+              }
+            },
+            "description": "Every inbox rule on the mailbox, in one response",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always `no-store`, because queued changes can alter the mailbox at any time",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "List tenant user mailbox inbox rules",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/tenants/{msTenantId}/users/{userId}/mailbox/inboxRules/{ruleId}": {
+      "delete": {
+        "description": "Removes one inbox rule from a tenant user's mailbox. Removing a rule that is already gone succeeds, and one Exchange cannot remove fails. inforcer queues the change and applies it in Exchange Online after it responds, so the response is a 202 with the action's id. Read the action with `getTenantUserMailboxAction` until it succeeds or fails, and before you make a change that depends on it. inforcer applies changes to one mailbox one at a time, in the order it accepted them, and confirms each in Exchange before it starts the next. Allow about a minute for each change to the same mailbox. An action still waiting for its turn an hour after it started fails with `MailboxBusy`. Every request queues a new action, even one that repeats an earlier change, so do not send a change again while its action is queued or running. A request for a Global Administrator's mailbox returns a 400. A request for a user with no mailbox returns a 202, and the action fails.",
+        "operationId": "removeTenantUserMailboxInboxRule",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The rule's id in Exchange, as digits",
+            "in": "path",
+            "name": "ruleId",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9]+$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mailboxActionAccepted"
+                }
+              }
+            },
+            "description": "The change is queued"
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Remove tenant user mailbox inbox rule",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/tenants/{msTenantId}/users/{userId}/mailbox/mailApps": {
+      "patch": {
+        "description": "Allows or blocks the mail apps a tenant user's mailbox can connect with, such as Outlook on the web, Outlook for iOS and Android, POP and IMAP. Only the apps the request names change. A tenant-wide policy can still block an app this allows. Setting the value an app already has succeeds. inforcer queues the change and applies it in Exchange Online after it responds, so the response is a 202 with the action's id. Read the action with `getTenantUserMailboxAction` until it succeeds or fails, and before you make a change that depends on it. inforcer applies changes to one mailbox one at a time, in the order it accepted them, and confirms each in Exchange before it starts the next. Allow about a minute for each change to the same mailbox. An action still waiting for its turn an hour after it started fails with `MailboxBusy`. Every request queues a new action, even one that repeats an earlier change, so do not send a change again while its action is queued or running. A request for a Global Administrator's mailbox returns a 400. A request for a user with no mailbox returns a 202, and the action fails.",
+        "operationId": "updateTenantUserMailboxMailApps",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/mailboxMailAppsUpdate"
+              }
+            },
+            "application/merge-patch+json": {
+              "schema": {
+                "$ref": "#/components/schemas/mailboxMailAppsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mailboxActionAccepted"
+                }
+              }
+            },
+            "description": "The change is queued"
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Update tenant user mailbox mail apps",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/tenants/{msTenantId}/users/{userId}/mailbox/mailGroups": {
+      "get": {
+        "description": "Lists the distribution lists and mail-enabled security groups a tenant user is a direct member of, with the id `removeTenantUserMailboxMailGroup` takes. The list does not include Microsoft 365 groups. A user who is not in the tenant returns a 404.",
+        "operationId": "listTenantUserMailboxMailGroups",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mailboxMailGroupList"
+                }
+              }
+            },
+            "description": "The mail groups the user is a direct member of, in one response",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always `no-store`, because queued changes can alter the mailbox at any time",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "List tenant user mailbox mail groups",
+        "tags": [
+          "Users"
+        ]
+      },
+      "post": {
+        "description": "Adds a tenant user to a distribution list or mail-enabled security group. A Microsoft 365 group, a group with no email address, a group that syncs from on-premises Active Directory or an id that is not a group in the tenant returns a 400. Adding a user who is already a member succeeds. inforcer queues the change and applies it in Exchange Online after it responds, so the response is a 202 with the action's id. Read the action with `getTenantUserMailboxAction` until it succeeds or fails, and before you make a change that depends on it. inforcer applies changes to one mailbox one at a time, in the order it accepted them, and confirms each in Exchange before it starts the next. Allow about a minute for each change to the same mailbox. An action still waiting for its turn an hour after it started fails with `MailboxBusy`. Every request queues a new action, even one that repeats an earlier change, so do not send a change again while its action is queued or running. A request for a Global Administrator's mailbox returns a 400. A request for a user with no mailbox returns a 202, and the action fails.",
+        "operationId": "addTenantUserMailboxMailGroup",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/mailboxMailGroupAdd"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mailboxActionAccepted"
+                }
+              }
+            },
+            "description": "The change is queued"
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Add tenant user mailbox to mail group",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/tenants/{msTenantId}/users/{userId}/mailbox/mailGroups/{groupId}": {
+      "delete": {
+        "description": "Removes a tenant user from a distribution list or mail-enabled security group. A Microsoft 365 group, a group with no email address, a group that syncs from on-premises Active Directory or an id that is not a group in the tenant returns a 400. Removing a user who is not a member succeeds. inforcer queues the change and applies it in Exchange Online after it responds, so the response is a 202 with the action's id. Read the action with `getTenantUserMailboxAction` until it succeeds or fails, and before you make a change that depends on it. inforcer applies changes to one mailbox one at a time, in the order it accepted them, and confirms each in Exchange before it starts the next. Allow about a minute for each change to the same mailbox. An action still waiting for its turn an hour after it started fails with `MailboxBusy`. Every request queues a new action, even one that repeats an earlier change, so do not send a change again while its action is queued or running. A request for a Global Administrator's mailbox returns a 400. A request for a user with no mailbox returns a 202, and the action fails.",
+        "operationId": "removeTenantUserMailboxMailGroup",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The group's Microsoft Entra object id",
+            "in": "path",
+            "name": "groupId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mailboxActionAccepted"
+                }
+              }
+            },
+            "description": "The change is queued"
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Remove tenant user mailbox from mail group",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/tenants/{msTenantId}/users/{userId}/mailbox/permissions": {
+      "get": {
+        "description": "Lists who holds full access, send as and send on behalf on a tenant user's mailbox, with the permission and trusteeId that `removeTenantUserMailboxPermission` takes. When unreadPermissions is not empty, the list is incomplete for those kinds, so read again before acting on them. When inforcer cannot read the holders' names from Microsoft Entra, the response is a 502, so retry. A user with no mailbox returns a 404. A user mailbox Exchange took offline because the user has no licence that includes Exchange Online returns a 409 with the title `Mailbox offline`.",
+        "operationId": "listTenantUserMailboxPermissions",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mailboxPermissionList"
+                }
+              }
+            },
+            "description": "Every permission on the mailbox, in one response, in no guaranteed order",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always `no-store`, because queued changes can alter the mailbox at any time",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "List tenant user mailbox permissions",
+        "tags": [
+          "Users"
+        ]
+      },
+      "post": {
+        "description": "Gives another user in the tenant full access to a tenant user's mailbox, or lets them send as the mailbox or on its behalf. An id that is not a user in the tenant returns a 400. Granting a permission the user already holds succeeds. inforcer queues the change and applies it in Exchange Online after it responds, so the response is a 202 with the action's id. Read the action with `getTenantUserMailboxAction` until it succeeds or fails, and before you make a change that depends on it. inforcer applies changes to one mailbox one at a time, in the order it accepted them, and confirms each in Exchange before it starts the next. Allow about a minute for each change to the same mailbox. An action still waiting for its turn an hour after it started fails with `MailboxBusy`. Every request queues a new action, even one that repeats an earlier change, so do not send a change again while its action is queued or running. A request for a Global Administrator's mailbox returns a 400. A request for a user with no mailbox returns a 202, and the action fails.",
+        "operationId": "grantTenantUserMailboxPermission",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/mailboxPermissionGrant"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mailboxActionAccepted"
+                }
+              }
+            },
+            "description": "The change is queued"
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Grant tenant user mailbox permission",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/tenants/{msTenantId}/users/{userId}/mailbox/permissions/{permission}/{trusteeId}": {
+      "delete": {
+        "description": "Takes a permission on a tenant user's mailbox away from another user. Removing a permission the user does not hold succeeds, and removing an inherited one fails. inforcer queues the change and applies it in Exchange Online after it responds, so the response is a 202 with the action's id. Read the action with `getTenantUserMailboxAction` until it succeeds or fails, and before you make a change that depends on it. inforcer applies changes to one mailbox one at a time, in the order it accepted them, and confirms each in Exchange before it starts the next. Allow about a minute for each change to the same mailbox. An action still waiting for its turn an hour after it started fails with `MailboxBusy`. Every request queues a new action, even one that repeats an earlier change, so do not send a change again while its action is queued or running. A request for a Global Administrator's mailbox returns a 400. A request for a user with no mailbox returns a 202, and the action fails.",
+        "operationId": "removeTenantUserMailboxPermission",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The permission to remove",
+            "in": "path",
+            "name": "permission",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/mailboxPermissionKind"
+            }
+          },
+          {
+            "description": "The Microsoft Entra object id of the user who holds it",
+            "in": "path",
+            "name": "trusteeId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mailboxActionAccepted"
+                }
+              }
+            },
+            "description": "The change is queued"
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Remove tenant user mailbox permission",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/tenants/{msTenantId}/users/{userId}/mailbox/type": {
+      "patch": {
+        "description": "Converts a tenant user's mailbox to a shared mailbox, or back to a user mailbox. Converting to the type it already has succeeds. inforcer queues the change and applies it in Exchange Online after it responds, so the response is a 202 with the action's id. Read the action with `getTenantUserMailboxAction` until it succeeds or fails, and before you make a change that depends on it. inforcer applies changes to one mailbox one at a time, in the order it accepted them, and confirms each in Exchange before it starts the next. Allow about a minute for each change to the same mailbox. An action still waiting for its turn an hour after it started fails with `MailboxBusy`. Every request queues a new action, even one that repeats an earlier change, so do not send a change again while its action is queued or running. A request for a Global Administrator's mailbox returns a 400. A request for a user with no mailbox returns a 202, and the action fails. Exchange takes a user mailbox without a licence that includes Exchange Online offline, so converting to a user mailbox when the user has no such licence fails with `MailboxLicenseMissing` and changes nothing. Assign the licence first. A new licence can take a few minutes to reach Exchange.",
+        "operationId": "updateTenantUserMailboxType",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/mailboxTypeUpdate"
+              }
+            },
+            "application/merge-patch+json": {
+              "schema": {
+                "$ref": "#/components/schemas/mailboxTypeUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mailboxActionAccepted"
+                }
+              }
+            },
+            "description": "The change is queued"
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Update tenant user mailbox type",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/tenants/{msTenantId}/users/{userId}/mfa": {
+      "delete": {
+        "description": "Deletes every authentication method of a tenant's Microsoft Entra user that `listTenantUserAuthenticationMethods` returns with `deletable` true, so the user must register MFA again. The user keeps their password. inforcer deletes the methods in the order Microsoft Entra needs, with an alternate mobile phone first and the default method last. A method that is already gone counts as deleted, so the call is safe to repeat. Microsoft Entra's reads lag its changes, so for a short time the list can show deleted methods.",
+        "operationId": "removeTenantUserMfa",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Every deletable authentication method was deleted, or there were none"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/partialProblem"
+                }
+              }
+            },
+            "description": "Microsoft Entra refused to delete a method. `results` lists each method, with a refusal's reason as its `title`"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/partialProblem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Microsoft Entra reported a conflict, or the msTenantId matches more than one tenant. When inforcer tried to delete methods, `results` lists each method, with Microsoft Entra's reason as a conflicting method's `title`"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/partialProblem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "An unexpected error. When inforcer tried to delete methods, `results` lists each method"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/partialProblem"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "A service the request depends on failed. When inforcer tried to delete methods, `results` lists each method"
+          }
+        },
+        "summary": "Remove tenant user MFA",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/tenants/{msTenantId}/users/{userId}/password": {
+      "post": {
+        "description": "Sets a new password for a tenant's Microsoft Entra user, and can require them to change it when they next sign in. inforcer never stores or logs the password. When Microsoft Entra reports a conflict, such as while it is still applying another change, this answers 409 with its reason as `detail`. When it refuses the reset because the user syncs from on-premises Active Directory, this answers 400 saying to change it there. When it does not allow inforcer to change the user at all, usually because the user holds an admin role, this answers 400 with its reason as `detail`.",
+        "operationId": "resetTenantUserPassword",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/passwordReset"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "The password was reset"
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Reset tenant user password",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/tenants/{msTenantId}/users/{userId}/revokeSessions": {
+      "post": {
+        "description": "Signs a tenant's Microsoft Entra user out of every session by revoking their refresh tokens and session cookies. Access tokens already issued stay valid until they expire, typically within 90 minutes.",
+        "operationId": "revokeTenantUserSessions",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The user's Microsoft Entra object id",
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The user's sessions were revoked"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internalServerError"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Revoke tenant user sessions",
+        "tags": [
+          "Users"
+        ]
       }
     }
   },
@@ -4813,6 +9170,10 @@
     {
       "description": "The Entra directory roles of a tenant",
       "name": "Roles"
+    },
+    {
+      "description": "The Microsoft products a tenant subscribes to",
+      "name": "Subscriptions"
     },
     {
       "description": "The baselines tenants are aligned against",

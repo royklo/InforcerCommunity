@@ -246,7 +246,8 @@ function Set-InforcerUser {
 
     .PARAMETER Password
         A new password as a SecureString. It must meet the tenant's password policy.
-        inforcer does not store or log it. Refused for a user synced from on-premises Active Directory.
+        inforcer does not store or log it. Refused for a user synced from on-premises Active Directory, and
+        for a user Microsoft Entra does not let inforcer change, usually one with an admin role.
 
     .PARAMETER ForceChangePasswordNextSignIn
         Whether the user must change the new password when they next sign in. Default $true.

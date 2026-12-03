@@ -15,6 +15,10 @@
     Use -NoWait to return immediately after queueing (no polling, no download); use -NoSave
     to poll and return outputs metadata without writing files.
 
+    With an API client, a tenant the run left out (an output missing in a requested format, or missing
+    from the collated output) is named in a warning with its report type and the API's reason (for
+    example notAssessed or permissionDenied).
+
     Zip/broadcast rules for -ReportType / -OutputFormat:
       N reports + 1 format  → broadcast (format applied to every report)
       N reports + N formats → paired by index
@@ -734,6 +738,7 @@ foreach ($run in $runs) {
     $startedAt = Get-Date
     $interval = [Math]::Max($PollIntervalSeconds, 1)
     $outputsObj = $null
+    $failedTenants = @()
     $timedOut = $false
     $pollCount = 0
     while ($true) {
@@ -754,6 +759,7 @@ foreach ($run in $runs) {
         }
         if ($probe.IsTerminal) {
             $outputsObj = $probe.Outputs
+            $failedTenants = @($probe.FailedTenants | Where-Object { $null -ne $_ })
             break
         }
         if ((Get-Date) -ge $deadline) { $timedOut = $true; break }
@@ -773,9 +779,12 @@ foreach ($run in $runs) {
     # returns the inner outputs array.
     $outputs = @($outputsObj)
 
-    if ($outputs.Count -eq 0) {
+    foreach ($ft in $failedTenants) {
+        Write-Warning ("Run {0} left out tenant {1} for report {2}: {3}." -f $runIdValue, $ft.tenantId, $ft.reportType, $ft.reason)
+    }
+    if ($outputs.Count -eq 0 -and $failedTenants.Count -eq 0) {
         Write-Warning "Run $runIdValue is terminal but returned no outputs. Either the report produced no data, or no outputs are within this $(if ($isV1) { 'API client' } else { 'API key' })'s tenant scope (collated outputs require the $(if ($isV1) { 'client' } else { 'key' }) to cover every tenant the run targeted)."
-    } elseif ($outputs.Count -lt $entries.Count -and $totalRuns -eq 1) {
+    } elseif ($failedTenants.Count -eq 0 -and $outputs.Count -lt $entries.Count -and $totalRuns -eq 1) {
         Write-Warning "Run $runIdValue produced $($outputs.Count) output(s) but $($entries.Count) report(s) were requested."
     }
 

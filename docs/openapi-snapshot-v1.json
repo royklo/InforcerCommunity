@@ -2999,6 +2999,221 @@
         },
         "type": "object"
       },
+      "searchTdrIndicatorsRequest": {
+        "description": "Filters for an indicator search. dateFrom and dateTo are required",
+        "properties": {
+          "alertTypes": {
+            "description": "Only indicators of these alert types, such as TorExitNode",
+            "items": {
+              "pattern": "^[A-Za-z0-9_]{1,100}$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "nullable": true,
+            "type": "array"
+          },
+          "continuationToken": {
+            "description": "The token from the previous page, sent with the same filters, to fetch the next one",
+            "nullable": true,
+            "type": "string"
+          },
+          "dateFrom": {
+            "description": "Only indicators whose event happened at or after this time, or that were detected at or after it when they have no event time",
+            "format": "date-time",
+            "type": "string"
+          },
+          "dateTo": {
+            "description": "Only indicators whose event happened at or before this time, or that were detected at or before it when they have no event time. At most 30 days after dateFrom",
+            "format": "date-time",
+            "type": "string"
+          },
+          "msTenantIds": {
+            "description": "Only indicators in these tenants. Leave out to search every tenant in the API client's scope",
+            "items": {
+              "$ref": "#/components/schemas/msTenantId"
+            },
+            "maxItems": 1000,
+            "nullable": true,
+            "type": "array"
+          },
+          "pageSize": {
+            "default": 100,
+            "description": "The most indicators to return in one page",
+            "format": "int32",
+            "maximum": 500,
+            "minimum": 1,
+            "nullable": true,
+            "type": "integer"
+          },
+          "severities": {
+            "description": "Only indicators of these severities",
+            "items": {
+              "$ref": "#/components/schemas/tdrSeverity"
+            },
+            "maxItems": 50,
+            "nullable": true,
+            "type": "array"
+          },
+          "threatId": {
+            "description": "Only the indicators behind this threat, as its IoCs' indicatorIds name them, whose event happened between dateFrom and dateTo. A threat with more than 2000 indicators is a 400; narrow it with alertTypes",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "dateFrom",
+          "dateTo"
+        ],
+        "type": "object"
+      },
+      "searchTdrLogsRequest": {
+        "description": "Filters for a log search. msTenantId, dateFrom and dateTo are required",
+        "properties": {
+          "continuationToken": {
+            "description": "The token from the previous page, sent with the same filters, to fetch the next one",
+            "nullable": true,
+            "type": "string"
+          },
+          "dateFrom": {
+            "description": "Only events that happened at or after this time. Within the last 30 days",
+            "format": "date-time",
+            "type": "string"
+          },
+          "dateTo": {
+            "description": "Only events that happened at or before this time. At most 24 hours after dateFrom",
+            "format": "date-time",
+            "type": "string"
+          },
+          "includeSimulated": {
+            "default": false,
+            "description": "Whether to also return events a threat simulation wrote, which are not real activity",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "logType": {
+            "default": "all",
+            "description": "Which log to search. Leave out, or send all, for every log together",
+            "enum": [
+              "all",
+              "signIn",
+              "nonInteractiveSignIn",
+              "servicePrincipalSignIn",
+              "directoryAudit",
+              "m365Audit"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "msTenantId": {
+            "$ref": "#/components/schemas/msTenantId"
+          },
+          "pageSize": {
+            "default": 100,
+            "description": "The most events to return in one page",
+            "format": "int32",
+            "maximum": 500,
+            "minimum": 1,
+            "nullable": true,
+            "type": "integer"
+          },
+          "userPrincipalName": {
+            "description": "Only events of this user, matched whole and without regard to case: the user who signed in, or who acted in an audit event. Not allowed with servicePrincipalSignIn, which has no user",
+            "maxLength": 320,
+            "minLength": 1,
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "msTenantId",
+          "dateFrom",
+          "dateTo"
+        ],
+        "type": "object"
+      },
+      "searchTdrThreatsRequest": {
+        "description": "Filters for a threat search. Every filter is optional",
+        "properties": {
+          "continuationToken": {
+            "description": "The token from the previous page, sent with the same filters, to fetch the next one",
+            "nullable": true,
+            "type": "string"
+          },
+          "dateFrom": {
+            "description": "Only threats still open at or after this time. Defaults to 7 days before dateTo",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "dateTo": {
+            "description": "Only threats opened at or before this time. Defaults to now",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "msTenantIds": {
+            "description": "Only threats in these tenants. Leave out to search every tenant in the API client's scope",
+            "items": {
+              "$ref": "#/components/schemas/msTenantId"
+            },
+            "maxItems": 1000,
+            "nullable": true,
+            "type": "array"
+          },
+          "pageSize": {
+            "default": 100,
+            "description": "The most threats to return in one page",
+            "format": "int32",
+            "maximum": 500,
+            "minimum": 1,
+            "nullable": true,
+            "type": "integer"
+          },
+          "severities": {
+            "description": "Only threats of these severities",
+            "items": {
+              "$ref": "#/components/schemas/tdrSeverity"
+            },
+            "maxItems": 50,
+            "nullable": true,
+            "type": "array"
+          },
+          "statuses": {
+            "description": "Only threats in these statuses. Leave out, or send none, for every status",
+            "items": {
+              "enum": [
+                "open",
+                "triaging",
+                "remediating",
+                "pendingReview",
+                "closed"
+              ],
+              "type": "string"
+            },
+            "maxItems": 50,
+            "nullable": true,
+            "type": "array"
+          },
+          "verdicts": {
+            "description": "Only closed threats with these verdicts",
+            "items": {
+              "enum": [
+                "remediated",
+                "falsePositive",
+                "acceptedRisk",
+                "merged",
+                "benign"
+              ],
+              "type": "string"
+            },
+            "maxItems": 50,
+            "nullable": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "secureScoreControlCategory": {
         "description": "The Microsoft Secure Score of one control category, with its daily history",
         "properties": {
@@ -3552,6 +3767,879 @@
           "suspended",
           "warning",
           "lockedOut"
+        ],
+        "type": "object"
+      },
+      "tdrAutoContainment": {
+        "description": "A tenant's auto-containment: whether inforcer may act on detected threats by itself, and the settings that limit what it may do",
+        "properties": {
+          "configured": {
+            "description": "Whether auto-containment has been set up for the tenant. Read-only",
+            "type": "boolean"
+          },
+          "enabled": {
+            "description": "Whether auto-containment is on. Always false when it is not configured",
+            "type": "boolean"
+          },
+          "settings": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/tdrAutoContainmentSettings"
+              }
+            ],
+            "description": "What auto-containment may do. Null when it is not configured"
+          },
+          "updatedAt": {
+            "description": "When auto-containment was last changed. Null when it is not configured or not known. Read-only",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "updatedBy": {
+            "description": "The name of the user or API client that last changed auto-containment. Null when it is not configured or not known. Read-only",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "configured",
+          "settings",
+          "updatedAt",
+          "updatedBy"
+        ],
+        "type": "object"
+      },
+      "tdrAutoContainmentSettings": {
+        "description": "The settings that limit what auto-containment may do",
+        "properties": {
+          "allowedActions": {
+            "description": "The actions auto-containment may take on users and apps, such as blockUser. Empty means every action it can take, apart from device actions",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "allowedDeviceActions": {
+            "description": "The actions auto-containment may take on devices, such as isolateDevice. Empty means none",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "allowedTargets": {
+            "description": "The accounts auto-containment may act on, by user principal name, object id or app id. An entry ending in * matches every value that starts with the rest. Empty means any account",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "deniedTargets": {
+            "description": "The accounts auto-containment must never act on, matched as allowedTargets is. These win over allowedTargets",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "severityThreshold": {
+            "$ref": "#/components/schemas/tdrSeverityValue"
+          }
+        },
+        "required": [
+          "severityThreshold",
+          "allowedActions",
+          "allowedDeviceActions",
+          "allowedTargets",
+          "deniedTargets"
+        ],
+        "type": "object"
+      },
+      "tdrAutoContainmentSettingsUpdate": {
+        "additionalProperties": false,
+        "description": "The settings to change. Cannot be null. A setting left out is kept, or takes its default when auto-containment is set up by this request: critical, and every list empty",
+        "properties": {
+          "allowedActions": {
+            "description": "The actions auto-containment may take on users and apps, from those it can take on its own, such as blockUser or revokeAllSessions. Empty or null allows all of them",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "nullable": true,
+            "type": "array"
+          },
+          "allowedDeviceActions": {
+            "description": "The actions auto-containment may take on devices: isolateDevice, quarantineFile or fullScanClean, where it can take them on its own. Empty or null allows none",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "nullable": true,
+            "type": "array"
+          },
+          "allowedTargets": {
+            "description": "The accounts auto-containment may act on, by user principal name, object id or app id, each at most 256 characters with no spaces. Only a trailing * is allowed, as a wildcard. Empty or null allows any account",
+            "items": {
+              "maxLength": 256,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "nullable": true,
+            "type": "array"
+          },
+          "deniedTargets": {
+            "description": "The accounts auto-containment must never act on, written as allowedTargets is. Empty or null denies none",
+            "items": {
+              "maxLength": 256,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "nullable": true,
+            "type": "array"
+          },
+          "severityThreshold": {
+            "description": "The lowest threat severity auto-containment acts on. Cannot be null. Only critical and high can be set, although a lower one set elsewhere is returned as it is",
+            "enum": [
+              "critical",
+              "high"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "tdrAutoContainmentUpdate": {
+        "additionalProperties": false,
+        "description": "A JSON Merge Patch of a tenant's auto-containment. A property left out is kept. Any other property, including the read-only configured, updatedAt and updatedBy, is a 400",
+        "properties": {
+          "enabled": {
+            "description": "Turns auto-containment on or off. Cannot be null. Setting it to true on a tenant where auto-containment is not configured needs settings in the same request",
+            "type": "boolean"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/tdrAutoContainmentSettingsUpdate"
+          }
+        },
+        "type": "object"
+      },
+      "tdrDirectoryAuditLogDetails": {
+        "description": "A Microsoft Entra directory audit event. Present only when logType is directoryAudit",
+        "properties": {
+          "actor": {
+            "description": "Who acted, a user principal name for a user or an id for an app",
+            "nullable": true,
+            "type": "string"
+          },
+          "actorAppId": {
+            "description": "The application id of the app that acted, when an app did",
+            "nullable": true,
+            "type": "string"
+          },
+          "actorDisplayName": {
+            "description": "The display name of who acted",
+            "nullable": true,
+            "type": "string"
+          },
+          "actorType": {
+            "description": "What kind of principal acted, such as a user or an app",
+            "nullable": true,
+            "type": "string"
+          },
+          "category": {
+            "description": "The category of the activity, such as RoleManagement",
+            "nullable": true,
+            "type": "string"
+          },
+          "loggedByService": {
+            "description": "The Microsoft service that logged the activity",
+            "nullable": true,
+            "type": "string"
+          },
+          "operation": {
+            "description": "The activity that was audited, such as Add member to role",
+            "nullable": true,
+            "type": "string"
+          },
+          "targetName": {
+            "description": "The name of what the activity changed",
+            "nullable": true,
+            "type": "string"
+          },
+          "targetType": {
+            "description": "The kind of thing the activity changed, such as a user or a group",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "operation",
+          "category",
+          "loggedByService",
+          "actor",
+          "actorType",
+          "actorDisplayName",
+          "actorAppId",
+          "targetName",
+          "targetType"
+        ],
+        "type": "object"
+      },
+      "tdrIndicator": {
+        "description": "An indicator, one detection TDR raised from a tenant's activity",
+        "properties": {
+          "alertType": {
+            "description": "The detection that raised the indicator, such as TorExitNode",
+            "type": "string"
+          },
+          "description": {
+            "description": "What the alert type means, or null for an alert type without one",
+            "nullable": true,
+            "type": "string"
+          },
+          "detectedAt": {
+            "description": "When TDR raised the indicator",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "eventTime": {
+            "description": "When the activity behind the indicator happened",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "description": "The indicator's id, as a threat's IoCs list it. Opaque, so use it as given. Each version of a Microsoft Defender alert is its own indicator",
+            "type": "string"
+          },
+          "mitreStage": {
+            "description": "The MITRE ATT&CK tactic the indicator evidences, such as initialAccess",
+            "nullable": true,
+            "type": "string"
+          },
+          "msTenantId": {
+            "$ref": "#/components/schemas/msTenantId"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/tdrSeverityValue"
+          },
+          "userPrincipalName": {
+            "description": "The user principal name of the account the indicator concerns",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "msTenantId",
+          "alertType",
+          "severity",
+          "mitreStage",
+          "detectedAt",
+          "eventTime",
+          "userPrincipalName",
+          "description"
+        ],
+        "type": "object"
+      },
+      "tdrIndicatorList": {
+        "description": "One page of indicators",
+        "properties": {
+          "continuationToken": {
+            "description": "The token to fetch the next page, or null when this is the last page",
+            "nullable": true,
+            "type": "string"
+          },
+          "indicators": {
+            "description": "The matching indicators, newest first",
+            "items": {
+              "$ref": "#/components/schemas/tdrIndicator"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "indicators",
+          "continuationToken"
+        ],
+        "type": "object"
+      },
+      "tdrLogEvent": {
+        "description": "A log event TDR collected from a tenant. The fields every log shares are on the event, and the rest are in the one object named after its logType, or in signIn for a nonInteractiveSignIn",
+        "properties": {
+          "city": {
+            "description": "The city the IP address is in",
+            "nullable": true,
+            "type": "string"
+          },
+          "correlationId": {
+            "description": "The id Microsoft gives the events of one request or session, to link them",
+            "nullable": true,
+            "type": "string"
+          },
+          "country": {
+            "description": "The country the IP address is in, as an ISO 3166-1 alpha-2 code",
+            "nullable": true,
+            "type": "string"
+          },
+          "directoryAudit": {
+            "$ref": "#/components/schemas/tdrDirectoryAuditLogDetails"
+          },
+          "eventTime": {
+            "description": "When the event happened",
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "description": "The event's id within TDR. Opaque, so use it as given",
+            "type": "string"
+          },
+          "ipAddress": {
+            "description": "The IP address the sign-in or operation came from",
+            "nullable": true,
+            "type": "string"
+          },
+          "logType": {
+            "description": "The log the event came from, which names the object holding the rest of its fields. A nonInteractiveSignIn's fields are in signIn",
+            "type": "string",
+            "x-extensible-enum": [
+              "signIn",
+              "nonInteractiveSignIn",
+              "servicePrincipalSignIn",
+              "directoryAudit",
+              "m365Audit"
+            ]
+          },
+          "m365Audit": {
+            "$ref": "#/components/schemas/tdrM365AuditLogDetails"
+          },
+          "msTenantId": {
+            "$ref": "#/components/schemas/msTenantId"
+          },
+          "region": {
+            "description": "The region or state the IP address is in",
+            "nullable": true,
+            "type": "string"
+          },
+          "result": {
+            "description": "Whether the sign-in or operation succeeded",
+            "nullable": true,
+            "type": "string",
+            "x-extensible-enum": [
+              "success",
+              "failure"
+            ]
+          },
+          "resultDetails": {
+            "description": "Why the event has its result, such as a sign-in error, when the log gives a reason",
+            "nullable": true,
+            "type": "string"
+          },
+          "servicePrincipalSignIn": {
+            "$ref": "#/components/schemas/tdrServicePrincipalSignInLogDetails"
+          },
+          "signIn": {
+            "$ref": "#/components/schemas/tdrSignInLogDetails"
+          },
+          "simulated": {
+            "description": "Whether a threat simulation wrote the event, rather than real activity",
+            "type": "boolean"
+          },
+          "sourceEventId": {
+            "description": "The event's id in the Microsoft log it came from",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "logType",
+          "msTenantId",
+          "eventTime",
+          "simulated",
+          "result",
+          "resultDetails",
+          "sourceEventId",
+          "correlationId",
+          "ipAddress",
+          "country",
+          "region",
+          "city"
+        ],
+        "type": "object"
+      },
+      "tdrLogEventList": {
+        "description": "One page of log events",
+        "properties": {
+          "continuationToken": {
+            "description": "The token to fetch the next page, or null when this is the last page",
+            "nullable": true,
+            "type": "string"
+          },
+          "events": {
+            "description": "The matching events, newest first",
+            "items": {
+              "$ref": "#/components/schemas/tdrLogEvent"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "events",
+          "continuationToken"
+        ],
+        "type": "object"
+      },
+      "tdrM365AuditLogDetails": {
+        "description": "A Microsoft 365 audit event. Present only when logType is m365Audit",
+        "properties": {
+          "appId": {
+            "description": "The application id of the app the activity came through",
+            "nullable": true,
+            "type": "string"
+          },
+          "appName": {
+            "description": "The name of the app the activity came through",
+            "nullable": true,
+            "type": "string"
+          },
+          "operation": {
+            "description": "The activity that was audited, such as New-InboxRule or FileDownloaded",
+            "nullable": true,
+            "type": "string"
+          },
+          "siteUrl": {
+            "description": "The SharePoint or OneDrive site the activity happened in",
+            "nullable": true,
+            "type": "string"
+          },
+          "targetName": {
+            "description": "The name of what the activity acted on, such as a mailbox or a file",
+            "nullable": true,
+            "type": "string"
+          },
+          "userAgent": {
+            "description": "The user agent of the browser or client that acted",
+            "nullable": true,
+            "type": "string"
+          },
+          "userId": {
+            "description": "The id Microsoft 365 gives the user who acted",
+            "nullable": true,
+            "type": "string"
+          },
+          "userPrincipalName": {
+            "description": "The user principal name of the user who acted",
+            "nullable": true,
+            "type": "string"
+          },
+          "workload": {
+            "description": "The Microsoft 365 service the activity happened in, such as Exchange or SharePoint",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "operation",
+          "workload",
+          "userPrincipalName",
+          "userId",
+          "targetName",
+          "appId",
+          "appName",
+          "userAgent",
+          "siteUrl"
+        ],
+        "type": "object"
+      },
+      "tdrServicePrincipalSignInLogDetails": {
+        "description": "A Microsoft Entra service principal sign-in. Present only when logType is servicePrincipalSignIn",
+        "properties": {
+          "appId": {
+            "description": "The application id of the service principal",
+            "nullable": true,
+            "type": "string"
+          },
+          "appName": {
+            "description": "The name of the application",
+            "nullable": true,
+            "type": "string"
+          },
+          "credentialType": {
+            "description": "The kind of credential used, such as a client secret or a certificate",
+            "nullable": true,
+            "type": "string"
+          },
+          "resourceName": {
+            "description": "The name of the resource the sign-in asked for access to",
+            "nullable": true,
+            "type": "string"
+          },
+          "servicePrincipalId": {
+            "description": "The Microsoft Entra object id of the service principal that signed in",
+            "nullable": true,
+            "type": "string"
+          },
+          "servicePrincipalName": {
+            "description": "The name of the service principal that signed in",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "servicePrincipalId",
+          "servicePrincipalName",
+          "appId",
+          "appName",
+          "resourceName",
+          "credentialType"
+        ],
+        "type": "object"
+      },
+      "tdrSeverity": {
+        "description": "A severity, lowest first",
+        "enum": [
+          "info",
+          "medium",
+          "high",
+          "critical"
+        ],
+        "type": "string"
+      },
+      "tdrSeverityValue": {
+        "description": "A severity, lowest first",
+        "type": "string",
+        "x-extensible-enum": [
+          "info",
+          "medium",
+          "high",
+          "critical"
+        ]
+      },
+      "tdrSignInLogDetails": {
+        "description": "A Microsoft Entra user sign-in. Present only when logType is signIn, for an interactive sign-in, or nonInteractiveSignIn, for one an app made on the user's behalf",
+        "properties": {
+          "appId": {
+            "description": "The application id of the app the user signed in to",
+            "nullable": true,
+            "type": "string"
+          },
+          "appName": {
+            "description": "The name of the app the user signed in to",
+            "nullable": true,
+            "type": "string"
+          },
+          "authenticationRequirement": {
+            "description": "Whether the sign-in needed single-factor or multifactor authentication",
+            "nullable": true,
+            "type": "string"
+          },
+          "conditionalAccessStatus": {
+            "description": "The outcome of conditional access, such as success, failure or notApplied",
+            "nullable": true,
+            "type": "string"
+          },
+          "deviceCompliant": {
+            "description": "Whether the device was compliant, when Microsoft Entra knew the device",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "deviceManaged": {
+            "description": "Whether the device was managed, when Microsoft Entra knew the device",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "deviceOs": {
+            "description": "The operating system of the device that signed in",
+            "nullable": true,
+            "type": "string"
+          },
+          "interactive": {
+            "description": "Whether the user signed in interactively, rather than an app on their behalf",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "resourceName": {
+            "description": "The name of the resource the sign-in asked for access to",
+            "nullable": true,
+            "type": "string"
+          },
+          "riskLevel": {
+            "description": "The risk Microsoft Entra gave the sign-in, such as none, low, medium or high",
+            "nullable": true,
+            "type": "string"
+          },
+          "userAgent": {
+            "description": "The user agent of the browser or client that signed in",
+            "nullable": true,
+            "type": "string"
+          },
+          "userDisplayName": {
+            "description": "The display name of the user who signed in",
+            "nullable": true,
+            "type": "string"
+          },
+          "userId": {
+            "description": "The Microsoft Entra object id of the user who signed in",
+            "nullable": true,
+            "type": "string"
+          },
+          "userPrincipalName": {
+            "description": "The user principal name of the user who signed in",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "userPrincipalName",
+          "userId",
+          "userDisplayName",
+          "appId",
+          "appName",
+          "resourceName",
+          "interactive",
+          "userAgent",
+          "deviceOs",
+          "deviceCompliant",
+          "deviceManaged",
+          "conditionalAccessStatus",
+          "riskLevel",
+          "authenticationRequirement"
+        ],
+        "type": "object"
+      },
+      "tdrThreat": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/tdrThreatSummary"
+          },
+          {
+            "properties": {
+              "iocs": {
+                "description": "The indicators attached to the threat, each once, in the order they were attached",
+                "items": {
+                  "$ref": "#/components/schemas/tdrThreatIoc"
+                },
+                "type": "array"
+              },
+              "summary": {
+                "description": "The AI-written summary of the threat, in Markdown, or null when none has been written",
+                "nullable": true,
+                "type": "string"
+              }
+            },
+            "required": [
+              "summary",
+              "iocs"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "A threat with its summary and the indicators attached to it"
+      },
+      "tdrThreatDevice": {
+        "description": "A Microsoft Defender for Endpoint device a threat involves, named by its indicators or merged or linked into it",
+        "properties": {
+          "deviceName": {
+            "description": "The device's name, when Microsoft Defender for Endpoint reported one",
+            "nullable": true,
+            "type": "string"
+          },
+          "linkedAt": {
+            "description": "When the threat first involved the device",
+            "format": "date-time",
+            "type": "string"
+          },
+          "mdeDeviceId": {
+            "description": "The device's Microsoft Defender for Endpoint id",
+            "type": "string"
+          },
+          "sourceThreatId": {
+            "description": "The device's own threat, merged or linked into this one. Null when the device was named by this threat's indicators and had no threat of its own",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "mdeDeviceId",
+          "deviceName",
+          "linkedAt",
+          "sourceThreatId"
+        ],
+        "type": "object"
+      },
+      "tdrThreatIoc": {
+        "description": "An indicator as attached to a threat",
+        "properties": {
+          "indicatorId": {
+            "description": "The id of the indicator, for the indicator endpoints, or null for an IoC whose indicator TDR cannot name, such as one attached before its id was stored whose indicator had aged out",
+            "nullable": true,
+            "type": "string"
+          },
+          "iocId": {
+            "description": "The IoC's id within TDR, stable for as long as the threat exists",
+            "type": "string"
+          }
+        },
+        "required": [
+          "iocId",
+          "indicatorId"
+        ],
+        "type": "object"
+      },
+      "tdrThreatList": {
+        "description": "One page of threats",
+        "properties": {
+          "continuationToken": {
+            "description": "The token to fetch the next page, or null when this is the last page",
+            "nullable": true,
+            "type": "string"
+          },
+          "threats": {
+            "description": "The matching threats, newest first",
+            "items": {
+              "$ref": "#/components/schemas/tdrThreatSummary"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "threats",
+          "continuationToken"
+        ],
+        "type": "object"
+      },
+      "tdrThreatSummary": {
+        "description": "A threat, the incident TDR raises when a user's indicators add up to an attack",
+        "properties": {
+          "classification": {
+            "description": "What the evidence shows, from suspicious activity to a potential compromise",
+            "type": "string",
+            "x-extensible-enum": [
+              "suspiciousActivity",
+              "potentialCompromise"
+            ]
+          },
+          "closedAt": {
+            "description": "When the threat was closed, or null while it is open",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "devicesAffected": {
+            "description": "The distinct devices involved, the linked devices plus a device subject's own",
+            "format": "int32",
+            "type": "integer"
+          },
+          "id": {
+            "description": "The threat's id",
+            "format": "uuid",
+            "type": "string"
+          },
+          "linkedDevices": {
+            "description": "The Microsoft Defender for Endpoint devices the threat involves: those its indicators came from, except shared devices, and those whose own threat was merged or linked into it",
+            "items": {
+              "$ref": "#/components/schemas/tdrThreatDevice"
+            },
+            "type": "array"
+          },
+          "mergedIntoThreatId": {
+            "description": "The threat this one was merged into, when its verdict is merged",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "msTenantId": {
+            "$ref": "#/components/schemas/msTenantId"
+          },
+          "openedAt": {
+            "description": "When the threat was opened",
+            "format": "date-time",
+            "type": "string"
+          },
+          "raisedViaBackfill": {
+            "description": "Whether the threat was raised from historical activity replayed when the tenant was onboarded, rather than from activity as it happened",
+            "type": "boolean"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/tdrSeverityValue"
+          },
+          "simulated": {
+            "description": "Whether a threat simulation raised the threat, rather than real activity",
+            "type": "boolean"
+          },
+          "status": {
+            "description": "Where the threat is in its lifecycle",
+            "type": "string",
+            "x-extensible-enum": [
+              "open",
+              "triaging",
+              "remediating",
+              "pendingReview",
+              "closed"
+            ]
+          },
+          "subjectDeviceName": {
+            "description": "The device the threat is about: a device subject's own device, else the most recently linked device. Null when the threat names no device",
+            "nullable": true,
+            "type": "string"
+          },
+          "subjectKind": {
+            "description": "What kind of principal the threat is about",
+            "type": "string",
+            "x-extensible-enum": [
+              "user",
+              "servicePrincipal",
+              "device",
+              "tenant"
+            ]
+          },
+          "userDisplayName": {
+            "description": "The display name of the principal the threat is about",
+            "nullable": true,
+            "type": "string"
+          },
+          "userId": {
+            "description": "The Microsoft Entra object id of the user the threat is about, or, for a threat spawned for a service principal, its application id. Null for any other subject",
+            "nullable": true,
+            "type": "string"
+          },
+          "userPrincipalName": {
+            "description": "The user principal name of the account the threat is about. A service principal is named ServicePrincipal_ followed by its application id",
+            "type": "string"
+          },
+          "verdict": {
+            "description": "Why the threat was closed, or null while it is open. benign means Microsoft classified every alert on the threat benign",
+            "nullable": true,
+            "type": "string",
+            "x-extensible-enum": [
+              "remediated",
+              "falsePositive",
+              "acceptedRisk",
+              "merged",
+              "benign"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "msTenantId",
+          "subjectKind",
+          "userPrincipalName",
+          "userDisplayName",
+          "userId",
+          "status",
+          "verdict",
+          "severity",
+          "classification",
+          "openedAt",
+          "closedAt",
+          "mergedIntoThreatId",
+          "simulated",
+          "raisedViaBackfill",
+          "subjectDeviceName",
+          "linkedDevices",
+          "devicesAffected"
         ],
         "type": "object"
       },
@@ -5663,6 +6751,451 @@
         ]
       }
     },
+    "/v1/tdr/indicators/search": {
+      "post": {
+        "description": "Searches the indicators (detections) whose event happened in a date range across the API client's tenants, newest first, returning the latest version of each.",
+        "operationId": "searchTdrIndicators",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "dateFrom": "2026-11-01T00:00:00Z",
+                "dateTo": "2026-11-19T00:00:00Z",
+                "pageSize": 100,
+                "severities": [
+                  "high",
+                  "critical"
+                ],
+                "threatId": "3d9a6f0e-2b1c-4e8d-9f7a-5c4b3a2d1e0f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/searchTdrIndicatorsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "continuationToken": null,
+                  "indicators": [
+                    {
+                      "alertType": "TorExitNode",
+                      "description": "Activity on this account came through Tor, a network that deliberately hides where a person really is.",
+                      "detectedAt": "2026-11-18T09:12:40Z",
+                      "eventTime": "2026-11-18T09:11:58Z",
+                      "id": "NmYxYzJhM2ItNGQ1ZS00ZjYwLThhN2ItOWMwZDFlMmYzYTRifFRvckV4aXROb2RlfDhkM2MxZjZlNWIyYTRjOWRhN2UxMGY0YjJjNmQ5ZThh",
+                      "mitreStage": "initialAccess",
+                      "msTenantId": "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b",
+                      "severity": "high",
+                      "userPrincipalName": "adele.vance@contoso.example"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/tdrIndicatorList"
+                }
+              }
+            },
+            "description": "The matching indicators, newest first, up to pageSize per page"
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            },
+            "description": "The request body is larger than 128 KiB"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Search TDR indicators",
+        "tags": [
+          "TDR"
+        ]
+      }
+    },
+    "/v1/tdr/indicators/{indicatorId}": {
+      "get": {
+        "description": "Returns the latest version of an indicator (detection).",
+        "operationId": "getTdrIndicator",
+        "parameters": [
+          {
+            "description": "The indicator's id, from a threat IoC's indicatorId or a search. Opaque, so use it as given",
+            "in": "path",
+            "name": "indicatorId",
+            "required": true,
+            "schema": {
+              "maxLength": 4096,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "alertType": "TorExitNode",
+                  "description": "Activity on this account came through Tor, a network that deliberately hides where a person really is.",
+                  "detectedAt": "2026-11-18T09:12:40Z",
+                  "eventTime": "2026-11-18T09:11:58Z",
+                  "id": "NmYxYzJhM2ItNGQ1ZS00ZjYwLThhN2ItOWMwZDFlMmYzYTRifFRvckV4aXROb2RlfDhkM2MxZjZlNWIyYTRjOWRhN2UxMGY0YjJjNmQ5ZThh",
+                  "mitreStage": "initialAccess",
+                  "msTenantId": "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b",
+                  "severity": "high",
+                  "userPrincipalName": "adele.vance@contoso.example"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/tdrIndicator"
+                }
+              }
+            },
+            "description": "The indicator"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Get a TDR indicator",
+        "tags": [
+          "TDR"
+        ]
+      }
+    },
+    "/v1/tdr/logs/search": {
+      "post": {
+        "description": "Searches one tenant's Microsoft Entra interactive, non-interactive and service principal sign-ins, directory audit logs and Microsoft 365 audit events in a date range, newest first. Each inforcer client may call it 20 times per 5 minutes and 1,000 times a day, on top of the limits every operation shares.",
+        "operationId": "searchTdrLogs",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "dateFrom": "2026-11-18T00:00:00Z",
+                "dateTo": "2026-11-19T00:00:00Z",
+                "logType": "signIn",
+                "msTenantId": "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b",
+                "pageSize": 100,
+                "userPrincipalName": "adele.vance@contoso.example"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/searchTdrLogsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "continuationToken": "AXq3kP0c9V2mJ8yHf6Wn1Tg",
+                  "events": [
+                    {
+                      "city": "Frankfurt am Main",
+                      "correlationId": "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
+                      "country": "DE",
+                      "eventTime": "2026-11-18T09:11:58Z",
+                      "id": "8d3c1f6e5b2a4c9da7e10f4b2c6d9e8a",
+                      "ipAddress": "185.220.101.4",
+                      "logType": "signIn",
+                      "msTenantId": "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b",
+                      "region": "Hesse",
+                      "result": "success",
+                      "resultDetails": null,
+                      "signIn": {
+                        "appId": "00000002-0000-0ff1-ce00-000000000000",
+                        "appName": "Office 365 Exchange Online",
+                        "authenticationRequirement": "singleFactorAuthentication",
+                        "conditionalAccessStatus": "success",
+                        "deviceCompliant": false,
+                        "deviceManaged": false,
+                        "deviceOs": "Windows10",
+                        "interactive": true,
+                        "resourceName": "Office 365 Exchange Online",
+                        "riskLevel": "high",
+                        "userAgent": "Mozilla/5.0 (Windows NT 10.0; rv:128.0) Gecko/20100101 Firefox/128.0",
+                        "userDisplayName": "Adele Vance",
+                        "userId": "0c7e5f2a-8d41-4b6e-9a3f-1e2d3c4b5a69",
+                        "userPrincipalName": "adele.vance@contoso.example"
+                      },
+                      "simulated": false,
+                      "sourceEventId": "5a1b9c2e-7f3d-4a60-9b8c-0d1e2f3a4b5c"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/tdrLogEventList"
+                }
+              }
+            },
+            "description": "The matching events, newest first, up to pageSize per page"
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            },
+            "description": "The request body is larger than 16 KiB"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          },
+          "504": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            },
+            "description": "The search ran for longer than 30 seconds. Narrow the date range or add a filter"
+          }
+        },
+        "summary": "Search TDR log events",
+        "tags": [
+          "TDR"
+        ]
+      }
+    },
+    "/v1/tdr/threats/search": {
+      "post": {
+        "description": "Searches the threats open at any time in a date range across the API client's tenants, newest first. Threats spawned from another threat are left out; read them by id.",
+        "operationId": "searchTdrThreats",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "dateFrom": "2026-11-01T00:00:00Z",
+                "dateTo": "2026-11-19T00:00:00Z",
+                "msTenantIds": [
+                  "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b"
+                ],
+                "pageSize": 50,
+                "severities": [
+                  "high",
+                  "critical"
+                ],
+                "statuses": [
+                  "open",
+                  "remediating"
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/searchTdrThreatsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "continuationToken": "AXq3kP0c9V2mJ8yHf6Wn1Tg",
+                  "threats": [
+                    {
+                      "classification": "potentialCompromise",
+                      "closedAt": null,
+                      "devicesAffected": 0,
+                      "id": "3d9a6f0e-2b1c-4e8d-9f7a-5c4b3a2d1e0f",
+                      "linkedDevices": [],
+                      "mergedIntoThreatId": null,
+                      "msTenantId": "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b",
+                      "openedAt": "2026-11-18T09:14:03Z",
+                      "raisedViaBackfill": false,
+                      "severity": "high",
+                      "simulated": false,
+                      "status": "remediating",
+                      "subjectDeviceName": null,
+                      "subjectKind": "user",
+                      "userDisplayName": "Adele Vance",
+                      "userId": "0c7e5f2a-8d41-4b6e-9a3f-1e2d3c4b5a69",
+                      "userPrincipalName": "adele.vance@contoso.example",
+                      "verdict": null
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/tdrThreatList"
+                }
+              }
+            },
+            "description": "The matching threats, newest first, up to pageSize per page"
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            },
+            "description": "The request body is larger than 128 KiB"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Search TDR threats",
+        "tags": [
+          "TDR"
+        ]
+      }
+    },
+    "/v1/tdr/threats/{threatId}": {
+      "get": {
+        "description": "Returns a threat with its summary and its IoCs.",
+        "operationId": "getTdrThreat",
+        "parameters": [
+          {
+            "description": "The threat's id",
+            "in": "path",
+            "name": "threatId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "classification": "potentialCompromise",
+                  "closedAt": "2026-11-18T11:02:47Z",
+                  "devicesAffected": 1,
+                  "id": "3d9a6f0e-2b1c-4e8d-9f7a-5c4b3a2d1e0f",
+                  "iocs": [
+                    {
+                      "indicatorId": "NmYxYzJhM2ItNGQ1ZS00ZjYwLThhN2ItOWMwZDFlMmYzYTRifFRvckV4aXROb2RlfDhkM2MxZjZlNWIyYTRjOWRhN2UxMGY0YjJjNmQ5ZThh",
+                      "iocId": "52cd2449ef7e3519fb9267b9e82a5bc2668c38c4b4add52cd21ceb1973c70562"
+                    }
+                  ],
+                  "linkedDevices": [
+                    {
+                      "deviceName": "ADELE-LAPTOP",
+                      "linkedAt": "2026-11-18T09:40:12Z",
+                      "mdeDeviceId": "4f1b2c3d5e6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c",
+                      "sourceThreatId": null
+                    }
+                  ],
+                  "mergedIntoThreatId": null,
+                  "msTenantId": "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b",
+                  "openedAt": "2026-11-18T09:14:03Z",
+                  "raisedViaBackfill": false,
+                  "severity": "high",
+                  "simulated": false,
+                  "status": "closed",
+                  "subjectDeviceName": "ADELE-LAPTOP",
+                  "subjectKind": "user",
+                  "summary": "A sign-in from a Tor exit node was followed by a new inbox rule forwarding mail outside the organisation.",
+                  "userDisplayName": "Adele Vance",
+                  "userId": "0c7e5f2a-8d41-4b6e-9a3f-1e2d3c4b5a69",
+                  "userPrincipalName": "adele.vance@contoso.example",
+                  "verdict": "remediated"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/tdrThreat"
+                }
+              }
+            },
+            "description": "The threat"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Get a TDR threat",
+        "tags": [
+          "TDR"
+        ]
+      }
+    },
     "/v1/tenants": {
       "get": {
         "description": "Lists the client's own tenants in the API client's tenant scope. The list leaves out tenants that other clients share with the client, which getTenant still returns",
@@ -6373,6 +7906,257 @@
         "summary": "List tenant subscriptions",
         "tags": [
           "Subscriptions"
+        ]
+      }
+    },
+    "/v1/tenants/{msTenantId}/tdr/autoContainment": {
+      "get": {
+        "description": "Returns whether auto-containment is on for a tenant, and the settings that limit what it may do.",
+        "operationId": "getTdrAutoContainment",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "configured": {
+                    "summary": "Auto-containment is on",
+                    "value": {
+                      "configured": true,
+                      "enabled": true,
+                      "settings": {
+                        "allowedActions": [
+                          "blockUser",
+                          "revokeAllSessions"
+                        ],
+                        "allowedDeviceActions": [],
+                        "allowedTargets": [],
+                        "deniedTargets": [
+                          "breakglass@contoso.example",
+                          "svc-*"
+                        ],
+                        "severityThreshold": "high"
+                      },
+                      "updatedAt": "2026-11-20T14:03:11Z",
+                      "updatedBy": "SIEM integration"
+                    }
+                  },
+                  "notConfigured": {
+                    "summary": "Auto-containment has never been set up",
+                    "value": {
+                      "configured": false,
+                      "enabled": false,
+                      "settings": null,
+                      "updatedAt": null,
+                      "updatedBy": null
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/tdrAutoContainment"
+                }
+              }
+            },
+            "description": "The tenant's auto-containment",
+            "headers": {
+              "ETag": {
+                "description": "The version of the tenant's auto-containment. Absent when it is not configured",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Get a tenant's auto-containment",
+        "tags": [
+          "TDR"
+        ]
+      },
+      "patch": {
+        "description": "Turns auto-containment on or off for a tenant and changes its settings, in one write. While it is on, inforcer acts on the tenant's threats by itself, such as blocking a user's sign-in.",
+        "operationId": "updateTdrAutoContainment",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "The ETag from a read. The update is refused with 412 when auto-containment has changed since, or is not configured. Without it, the fields the request sets replace any change made to them since your read.",
+            "in": "header",
+            "name": "If-Match",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/tdrAutoContainmentUpdate"
+              }
+            },
+            "application/merge-patch+json": {
+              "examples": {
+                "changeSettings": {
+                  "summary": "Allow any action, keeping the other settings",
+                  "value": {
+                    "settings": {
+                      "allowedActions": null
+                    }
+                  }
+                },
+                "setUpAndTurnOn": {
+                  "summary": "Set up auto-containment and turn it on",
+                  "value": {
+                    "enabled": true,
+                    "settings": {
+                      "allowedActions": [
+                        "blockUser"
+                      ],
+                      "deniedTargets": [
+                        "breakglass@contoso.example"
+                      ],
+                      "severityThreshold": "critical"
+                    }
+                  }
+                },
+                "turnOn": {
+                  "summary": "Turn on auto-containment that is already configured",
+                  "value": {
+                    "enabled": true
+                  }
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/tdrAutoContainmentUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "configured": true,
+                  "enabled": true,
+                  "settings": {
+                    "allowedActions": [
+                      "blockUser"
+                    ],
+                    "allowedDeviceActions": [],
+                    "allowedTargets": [],
+                    "deniedTargets": [
+                      "breakglass@contoso.example"
+                    ],
+                    "severityThreshold": "critical"
+                  },
+                  "updatedAt": "2026-11-23T10:21:45Z",
+                  "updatedBy": "SIEM integration"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/tdrAutoContainment"
+                }
+              }
+            },
+            "description": "The tenant's auto-containment after the update",
+            "headers": {
+              "ETag": {
+                "description": "The new version of the tenant's auto-containment. Absent when it is not configured",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            },
+            "description": "enabled is true on a tenant where auto-containment is not configured and the request has no settings; without If-Match, auto-containment changed while the update was being saved; or the request otherwise conflicts with the resource's current state"
+          },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            },
+            "description": "If-Match does not match the current ETag, or auto-containment is not configured"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            },
+            "description": "The request body is larger than 64 KiB"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "502": {
+            "$ref": "#/components/responses/badGateway"
+          }
+        },
+        "summary": "Update a tenant's auto-containment",
+        "tags": [
+          "TDR"
         ]
       }
     },
@@ -9198,6 +10982,10 @@
     {
       "description": "The activity log of an API client's client",
       "name": "Audit events"
+    },
+    {
+      "description": "Threat detection and response",
+      "name": "TDR"
     }
   ]
 }

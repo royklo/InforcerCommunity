@@ -175,8 +175,10 @@ function Get-InforcerTdrThreat {
         if ($PSBoundParameters.ContainsKey('DateFrom')) { $body['dateFrom'] = $DateFrom.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", [cultureinfo]::InvariantCulture) }
         if ($PSBoundParameters.ContainsKey('DateTo')) { $body['dateTo'] = $DateTo.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", [cultureinfo]::InvariantCulture) }
 
-        $threats = Invoke-InforcerPagedRequest -Endpoint '/tdr/threats/search' -Method POST -Body $body -MaxResults $MaxResults |
+        # Errors of a command piped inside a function never reach the caller's -ErrorVariable: collect them and write them here.
+        $threats = Invoke-InforcerPagedRequest -Endpoint '/tdr/threats/search' -Method POST -Body $body -MaxResults $MaxResults -ErrorAction SilentlyContinue -ErrorVariable pageErr |
             ForEach-Object { $_.PSObject.TypeNames.Insert(0, 'InforcerCommunity.TdrThreat'); $_ }
+        foreach ($problem in @($pageErr)) { $PSCmdlet.WriteError($problem) }
         if ($OutputType -eq 'JsonObject') { return ConvertTo-Json -InputObject @($threats) -Depth 100 }
         $threats
     }

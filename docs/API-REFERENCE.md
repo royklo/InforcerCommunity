@@ -456,7 +456,7 @@ Updates a user's profile, manager and whether they can sign in. JSON Merge Patch
 
 Body: [UserUpdate](#userupdate), at least one property. Sent as `application/json` (the API also takes `application/merge-patch+json`).
 
-**Response**: `204` without a body; a `GET` (by id or in the list) can show the old values for up to about five minutes; the two are cached separately. When the manager could not be changed but the other changes were saved, the API answers `502` with problem+json and `results[]`: one `{ step, status, title?, statusCode? }` per step (`profile`, `manager`). The module adds them to the error text as `Steps: profile: succeeded; manager: failed (reason)`.
+**Response**: `204` without a body; a `GET` (by id or in the list) can show the old values for a few seconds, until Microsoft Entra has the change everywhere. When the manager could not be changed but the other changes were saved, the API answers `502` with problem+json and `results[]`: one `{ step, status, title?, statusCode? }` per step (`profile`, `manager`). The module adds them to the error text as `Steps: profile: succeeded; manager: failed (reason)`.
 
 #### `POST /v1/tenants/{msTenantId}/users/{userId}/password`
 
@@ -487,7 +487,7 @@ Lists the sign-in methods the user has registered, such as their password, phone
 **Required API scope(s)**: not available with an API key (beta).
 **Required API client permission(s)**: User & Group Management *(unconfirmed)*
 
-**Response**: `200` with `{ "authenticationMethods": [ ... ] }`, all methods in one response in no fixed order (see [UserAuthenticationMethod](#userauthenticationmethod)). `Get-InforcerUser -UserId -IncludeAuthenticationMethods` adds the array to the user as `authenticationMethods`. Like the other `GET` calls, the answer can be up to about five minutes old.
+**Response**: `200` with `{ "authenticationMethods": [ ... ] }`, all methods in one response in no fixed order (see [UserAuthenticationMethod](#userauthenticationmethod)). `Get-InforcerUser -UserId -IncludeAuthenticationMethods` adds the array to the user as `authenticationMethods`.
 
 #### `DELETE /v1/tenants/{msTenantId}/users/{userId}/authenticationMethods/{methodId}`
 

@@ -224,12 +224,14 @@ function Get-InforcerUser {
             return $users | ConvertTo-Json -Depth 100
         }
 
-        Invoke-InforcerPagedRequest -Endpoint $endpoint -ObjectType User -MaxResults $MaxResults | ForEach-Object {
+        # Errors of a command piped inside a function never reach the caller's -ErrorVariable: collect them and write them here.
+        Invoke-InforcerPagedRequest -Endpoint $endpoint -ObjectType User -MaxResults $MaxResults -ErrorAction SilentlyContinue -ErrorVariable pageErr | ForEach-Object {
             & $addTenantId $_
             $null = Add-InforcerPropertyAliases -InputObject $_ -ObjectType UserSummary
             $_.PSObject.TypeNames.Insert(0, 'InforcerCommunity.UserSummary')
             $_
         }
+        foreach ($problem in @($pageErr)) { $PSCmdlet.WriteError($problem) }
     }
 
     end {

@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 The format follows [Conventional Commits](https://www.conventionalcommits.org/) and [Semantic Versioning](https://semver.org/): a new feature or capability bumps MINOR, a bug fix or performance change that leaves the public surface alone bumps PATCH, and docs/tests/chore-only commits don't bump. While the module is pre-1.0 a breaking change also bumps MINOR and is called out under a **Breaking Changes** heading — 1.0.0 is reserved for the point the public surface is declared stable, after which breaking changes bump MAJOR. There is intentionally no `[Unreleased]` section — every entry is dated at ship time.
 
+## [1.3.1] - 2026-12-16
+
+### Bug Fixes
+
+- **`Get-InforcerTdrThreat`, `Get-InforcerUser` and `Get-InforcerGroup`** (list and search): an API error now reaches `-ErrorVariable`, and `-ErrorAction Stop` stops the script. Before, the error only showed on screen.
+
+### Documentation
+
+- **`New-InforcerUser`** and **`Set-InforcerUser`**: `Get-InforcerUser` now shows a change within seconds. inforcer no longer keeps API answers for up to five minutes, so the help no longer warns about it.
+
 ## [1.3.0] - 2026-12-03
 
 Read threats and their logs and manage auto-containment with an API client (client credentials, v1). These cmdlets need inforcer's v1 threat detection and response operations; with an API key they stop with `RequiresApiClient`.

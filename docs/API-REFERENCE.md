@@ -25,6 +25,7 @@ This document describes the inforcer REST API endpoints, schemas, and response s
   - [failedPolicyTypes](#failedpolicytypes)
   - [v1 endpoints](#v1-endpoints)
   - [Managing users (v1 only)](#managing-users-v1-only)
+  - [Policy snapshots (v1 only)](#policy-snapshots-v1-only)
   - [Threat detection and response (v1 only)](#threat-detection-and-response-v1-only)
   - [How v1 fields map to the module's names](#how-v1-fields-map-to-the-modules-names)
     - [Alignment details renames](#alignment-details-renames)
@@ -65,6 +66,7 @@ This document describes the inforcer REST API endpoints, schemas, and response s
   - [UserGroupsChange](#usergroupschange)
   - [GroupMembersChange](#groupmemberschange)
   - [TenantUserOffboarding](#tenantuseroffboarding)
+  - [PolicySnapshot](#policysnapshot)
   - [TdrThreat](#tdrthreat)
   - [TdrIndicator](#tdrindicator)
   - [TdrLogEvent](#tdrlogevent)
@@ -178,6 +180,7 @@ Built mechanically by tracing each public cmdlet through the module (including t
 | `Set-InforcerUser` | none: the beta API cannot update users, reset passwords or revoke sessions (the cmdlet needs an API client) | not available with an API key |
 | `Get-InforcerGroup` | `GET /beta/tenants/{tenantId}/groups[/...] ` + `GET /beta/tenants` *(GUID/name lookup)* | `Tenants.Groups.Read` + `Tenants.Read`† |
 | `Set-InforcerGroup` | none: the beta API cannot change groups (the cmdlet needs an API client) | not available with an API key |
+| `Get-InforcerPolicySnapshot` | none: the beta API has no policy snapshot search (the cmdlet needs an API client) | not available with an API key |
 | `Get-InforcerTdrThreat`, `Get-InforcerTdrIndicator`, `Get-InforcerTdrLog`, `Get-InforcerTdrAutoContainment`, `Set-InforcerTdrAutoContainment` | none: the beta API has no threat detection and response endpoints (the cmdlets need an API client) | not available with an API key |
 | `Get-InforcerRole` | `GET /beta/tenants/{tenantId}/roles` + `GET /beta/tenants` *(GUID/name lookup)* | `Tenants.Roles.Read` + `Tenants.Read`† |
 | `Get-InforcerSecureScore` | `GET /beta/tenants/{tenantId}/secureScores` + `GET /beta/tenants` *(GUID/name lookup)* | `Tenants.SecureScores.Read` + `Tenants.Read`† |
@@ -213,6 +216,7 @@ The permission names below are the ones the portal shows (feature and grant). **
 |----------------|-------|-----------|--------|
 | Tenants / Tenants | Read: View | `/v1/tenants`, `/v1/tenants/{msTenantId}`, `/v1/tenants/{msTenantId}/subscriptions` | unconfirmed |
 | Tenants / Policies | Read: View | `/v1/tenants/{msTenantId}/policies` | unconfirmed |
+| Tenants / Backup & Restore | Read: View | `POST /v1/policySnapshots/search` (sets the tenants searched; within each tenant Intune policies also need **Tenants > Intune Assignments: View** and every other product **Tenants > Policies: View**) | named in the spec |
 | Tenants / User & Group Management | Read: View | `/v1/tenants/{msTenantId}/users`, `/v1/tenants/{msTenantId}/users/{userId}`, `/v1/tenants/{msTenantId}/users/{userId}/authenticationMethods`, `/v1/tenants/{msTenantId}/users/{userId}/mailbox` (and its `autoReply`, `permissions`, `calendarAccess`, `mailGroups`, `inboxRules`), `/v1/tenants/{msTenantId}/users/{userId}/offboardings/{offboardingId}`, `/v1/tenants/{msTenantId}/groups`, `/v1/tenants/{msTenantId}/groups/{groupId}`, `/v1/tenants/{msTenantId}/groups/{groupId}/members` | unconfirmed |
 | Tenants / User & Group Management | Write (grant name unconfirmed) | `POST /v1/tenants/{msTenantId}/users`, `PATCH /v1/tenants/{msTenantId}/users/{userId}`, `POST /v1/tenants/{msTenantId}/users/{userId}/password`, `POST /v1/tenants/{msTenantId}/users/{userId}/groups`, `POST /v1/tenants/{msTenantId}/groups/{groupId}/members`, `POST /v1/tenants/{msTenantId}/users/{userId}/revokeSessions`, `DELETE /v1/tenants/{msTenantId}/users/{userId}/authenticationMethods/{methodId}`, `DELETE /v1/tenants/{msTenantId}/users/{userId}/mfa`, `POST /v1/tenants/{msTenantId}/users/{userId}/assignLicenses`, `POST /v1/tenants/{msTenantId}/users/{userId}/authenticationMethods/temporaryAccessPasses`, `PATCH /v1/tenants/{msTenantId}/users/{userId}/mailbox/addressListVisibility`, `PATCH /v1/tenants/{msTenantId}/users/{userId}/mailbox/type`, `PATCH /v1/tenants/{msTenantId}/users/{userId}/mailbox/archive`, `PATCH`/`DELETE /v1/tenants/{msTenantId}/users/{userId}/mailbox/forwarding`, `PATCH /v1/tenants/{msTenantId}/users/{userId}/mailbox/autoReply`, `POST /v1/tenants/{msTenantId}/users/{userId}/mailbox/emailAddresses`, `DELETE /v1/tenants/{msTenantId}/users/{userId}/mailbox/emailAddresses/{address}`, `POST /v1/tenants/{msTenantId}/users/{userId}/mailbox/permissions`, `DELETE /v1/tenants/{msTenantId}/users/{userId}/mailbox/permissions/{permission}/{trusteeId}`, `POST /v1/tenants/{msTenantId}/users/{userId}/mailbox/calendarAccess`, `DELETE /v1/tenants/{msTenantId}/users/{userId}/mailbox/calendarAccess/{trusteeId}`, `PATCH /v1/tenants/{msTenantId}/users/{userId}/mailbox/mailApps`, `POST /v1/tenants/{msTenantId}/users/{userId}/mailbox/mailGroups`, `DELETE /v1/tenants/{msTenantId}/users/{userId}/mailbox/mailGroups/{groupId}`, `DELETE /v1/tenants/{msTenantId}/users/{userId}/mailbox/inboxRules[/{ruleId}]`, `GET /v1/tenants/{msTenantId}/users/{userId}/mailbox/actions/{actionId}` | unconfirmed (which write grant) |
 | Tenants / Entra Dashboard | Read: View | `/v1/tenants/{msTenantId}/secureScores`, `/v1/tenants/{msTenantId}/directoryRoles` | unconfirmed |
@@ -252,6 +256,7 @@ The permission names below are the ones the portal shows (feature and grant). **
 | `Set-InforcerUser` | `PATCH /v1/tenants/{msTenantId}/users/{userId}`, `POST .../users/{userId}/assignLicenses` (with `-AddLicense`/`-RemoveLicense`), `POST .../users/{userId}/groups` (with `-AddGroup`/`-RemoveGroup`), the mailbox writes under `.../users/{userId}/mailbox/` (`type`, `archive`, `addressListVisibility`, `emailAddresses`, `autoReply`, `forwarding`, `permissions`, `calendarAccess`, `mailGroups`, `inboxRules`, `mailApps`; one per mailbox parameter, one for all mail apps), each followed by `GET .../users/{userId}/mailbox/actions/{actionId}` until done, `POST .../users/{userId}/password` (with `-Password`), `DELETE .../users/{userId}/authenticationMethods/{methodId}` (with `-RemoveAuthenticationMethod`), `DELETE .../users/{userId}/mfa` (with `-ResetMfa`), `POST .../users/{userId}/authenticationMethods/temporaryAccessPasses` (with `-TemporaryAccessPass`), `POST .../users/{userId}/revokeSessions` (with `-RevokeSessions`) | User & Group Management (write), Tenants† |
 | `Get-InforcerGroup` | `GET /v1/tenants/{msTenantId}/groups[/{groupId}]`, `.../groups/{groupId}/members` (with `-Group`) | User & Group Management, Tenants† |
 | `Set-InforcerGroup` | `POST /v1/tenants/{msTenantId}/groups/{groupId}/members`; `GET .../groups` only to resolve a group name | User & Group Management (write), Tenants† |
+| `Get-InforcerPolicySnapshot` | `POST /v1/policySnapshots/search` (every page); `GET /v1/baselines` only to resolve a baseline name | Backup & Restore, plus Intune Assignments (Intune policies) and Policies (other products), Tenants†, Baselines (names only) |
 | `Get-InforcerTdrThreat` | `POST /v1/tdr/threats/search` (every page); `GET /v1/tdr/threats/{threatId}` with `-ThreatId` | Threats: incidents (`tdr:incidents:view`), Tenants† |
 | `Get-InforcerTdrIndicator` | `POST /v1/tdr/indicators/search` (every page); `GET /v1/tdr/indicators/{indicatorId}` with `-IndicatorId` | Threats: indicators (`tdr:indicators:view`), Tenants† |
 | `Get-InforcerTdrLog` | `POST /v1/tdr/logs/search` (once per tenant, per 24 hours of the range and per page of 500 events) | Threats: events (`tdr:events:view`), Tenants† |
@@ -370,6 +375,7 @@ Every path in the v1 spec, its beta equivalent and the module cmdlet. The module
 | v1 path | Method | Beta equivalent | Cmdlet |
 |---------|--------|-----------------|--------|
 | `/v1/tenants` | GET | `/beta/tenants` | `Get-InforcerTenant` |
+| `/v2/tenants` | GET (`search` on name or DNS name, `pageSize` 1–200, `continuationToken`; sorted by name) | `/beta/tenants` | not used yet (v2 preview; the same tenant items as `/v1/tenants`, which returns every tenant in one answer) |
 | `/v1/tenants/{msTenantId}` | GET | `/beta/tenants/{tenantId}` | `Get-InforcerTenant -TenantId` (the sanctioned use of this endpoint); also reached through it by Export and Compare |
 | `/v1/tenants/{msTenantId}/subscriptions` | GET (`{ "subscriptions": [...] }`, all in one response) | none (v1 only) | `Get-InforcerTenant -IncludeSubscriptions` |
 | `/v1/tenants/{msTenantId}/policies` | GET | `/beta/tenants/{tenantId}/policies` | `Get-InforcerTenantPolicies`, Export, Compare |
@@ -410,6 +416,7 @@ Every path in the v1 spec, its beta equivalent and the module cmdlet. The module
 | `/v1/tenants/{msTenantId}/groups/{groupId}` | GET | `/beta/tenants/{tenantId}/groups/{groupId}` | `Get-InforcerGroup -Group` |
 | `/v1/tenants/{msTenantId}/groups/{groupId}/members` | GET (`continuationToken`) | none (v1 only) | `Get-InforcerGroup -Group` (attached as members) |
 | `/v1/tenants/{msTenantId}/groups/{groupId}/members` | POST (204) | none (v1 only) | `Set-InforcerGroup` |
+| `/v1/policySnapshots/search` | POST (`msTenantIds`, `policyTypeName`, `product`, `primaryGroup`, `secondaryGroup`, `platform`, `operatingSystem`, `tags`, `baselineTags`, `baselineIds`, `pageSize`, `continuationToken`) | none (v1 only) | `Get-InforcerPolicySnapshot` |
 | `/v1/tdr/threats/search` | POST (`msTenantIds`, `statuses`, `severities`, `verdicts`, `dateFrom`, `dateTo`, `pageSize`, `continuationToken`) | none (v1 only) | `Get-InforcerTdrThreat` |
 | `/v1/tdr/threats/{threatId}` | GET | none (v1 only) | `Get-InforcerTdrThreat -ThreatId` |
 | `/v1/tdr/indicators/search` | POST (`msTenantIds`, `threatId`, `severities`, `alertTypes`, `dateFrom` and `dateTo` required, `pageSize`, `continuationToken`) | none (v1 only) | `Get-InforcerTdrIndicator` |
@@ -428,7 +435,7 @@ Every path in the v1 spec, its beta equivalent and the module cmdlet. The module
 | `/v1/auditEvents/types` | GET (`{ "eventTypes": [ { "name" } ] }`) | `/beta/auditEvents/eventTypes` | `Get-InforcerSupportedEventType` |
 | `/v1/auditEvents/search` | POST (`user`, `eventTypes`, `dateFrom`, `dateTo` in whole seconds, `pageSize`, `continuationToken`) | `/beta/auditEvents/search` | `Get-InforcerAuditEvent` |
 
-That is 57 paths and 68 operations (`/v1/reports/runs` has GET and POST, `/v1/tenants/{msTenantId}/users` GET and POST, `/v1/tenants/{msTenantId}/users/{userId}` GET and PATCH, `/v1/tenants/{msTenantId}/groups/{groupId}/members` GET and POST, `/v1/tenants/{msTenantId}/tdr/autoContainment` GET and PATCH, and the mailbox's `autoReply`, `forwarding`, `permissions`, `calendarAccess`, `mailGroups` and `inboxRules` two methods each). Path parameters are `msTenantId` (Microsoft tenant GUID), `userId` (Entra object ID), `methodId` (an authentication method's `id`; not always a GUID), `actionId` (a mailbox action's id), `permission` (`fullAccess`, `sendAs` or `sendOnBehalf`), `trusteeId` (the Entra object ID of the user holding a mailbox permission or calendar access), `address` (an email address), `ruleId` (an inbox rule's id, digits), `offboardingId`, `groupId`, `threatId` (uuid), `indicatorId` (opaque, up to 4096 characters; escape it in the path), `assessmentId`, `reportRunId` and `outputId`. Report runs are triggered with `{ "reports": [ { "type", "outputFormat", "collate", "parameters" } ], "msTenantIds": [ ... ] }` (beta: `tenants.includeTenants` with numeric IDs).
+The v2 API (preview) has one route so far, `GET /v2/tenants`; a route that has no v2 version stays on v1 (`/v2/tenants/{msTenantId}` is a `404`). The v1 API has 56 paths and 67 operations (`/v1/reports/runs` has GET and POST, `/v1/tenants/{msTenantId}/users` GET and POST, `/v1/tenants/{msTenantId}/users/{userId}` GET and PATCH, `/v1/tenants/{msTenantId}/groups/{groupId}/members` GET and POST, `/v1/tenants/{msTenantId}/tdr/autoContainment` GET and PATCH, and the mailbox's `autoReply`, `forwarding`, `permissions`, `calendarAccess`, `mailGroups` and `inboxRules` two methods each). Path parameters are `msTenantId` (Microsoft tenant GUID), `userId` (Entra object ID), `methodId` (an authentication method's `id`; not always a GUID), `actionId` (a mailbox action's id), `permission` (`fullAccess`, `sendAs` or `sendOnBehalf`), `trusteeId` (the Entra object ID of the user holding a mailbox permission or calendar access), `address` (an email address), `ruleId` (an inbox rule's id, digits), `offboardingId`, `groupId`, `threatId` (uuid), `indicatorId` (opaque, up to 4096 characters; escape it in the path), `assessmentId`, `reportRunId` and `outputId`. Report runs are triggered with `{ "reports": [ { "type", "outputFormat", "collate", "parameters" } ], "msTenantIds": [ ... ] }` (beta: `tenants.includeTenants` with numeric IDs).
 
 </details>
 
@@ -456,7 +463,7 @@ Updates a user's profile, manager and whether they can sign in. JSON Merge Patch
 
 Body: [UserUpdate](#userupdate), at least one property. Sent as `application/json` (the API also takes `application/merge-patch+json`).
 
-**Response**: `204` without a body; a `GET` (by id or in the list) can show the old values for up to about five minutes; the two are cached separately. When the manager could not be changed but the other changes were saved, the API answers `502` with problem+json and `results[]`: one `{ step, status, title?, statusCode? }` per step (`profile`, `manager`). The module adds them to the error text as `Steps: profile: succeeded; manager: failed (reason)`.
+**Response**: `204` without a body; a `GET` (by id or in the list) can show the old values for a few seconds, until Microsoft Entra has the change everywhere. When the manager could not be changed but the other changes were saved, the API answers `502` with problem+json and `results[]`: one `{ step, status, title?, statusCode? }` per step (`profile`, `manager`). The module adds them to the error text as `Steps: profile: succeeded; manager: failed (reason)`.
 
 #### `POST /v1/tenants/{msTenantId}/users/{userId}/password`
 
@@ -487,7 +494,7 @@ Lists the sign-in methods the user has registered, such as their password, phone
 **Required API scope(s)**: not available with an API key (beta).
 **Required API client permission(s)**: User & Group Management *(unconfirmed)*
 
-**Response**: `200` with `{ "authenticationMethods": [ ... ] }`, all methods in one response in no fixed order (see [UserAuthenticationMethod](#userauthenticationmethod)). `Get-InforcerUser -UserId -IncludeAuthenticationMethods` adds the array to the user as `authenticationMethods`. Like the other `GET` calls, the answer can be up to about five minutes old.
+**Response**: `200` with `{ "authenticationMethods": [ ... ] }`, all methods in one response in no fixed order (see [UserAuthenticationMethod](#userauthenticationmethod)). `Get-InforcerUser -UserId -IncludeAuthenticationMethods` adds the array to the user as `authenticationMethods`.
 
 #### `DELETE /v1/tenants/{msTenantId}/users/{userId}/authenticationMethods/{methodId}`
 
@@ -674,6 +681,19 @@ Adds users to a Microsoft Entra group and removes others from it in one call. Ea
 Body: [GroupMembersChange](#groupmemberschange).
 
 **Response**: `204` without a body; a change can take a few seconds to show in a GET. Errors: `400` (invalid request or a group whose members cannot change; when some users were changed and one refused, a `results` list with each user), `404` (tenant or group), `409` (Microsoft Entra reported a conflict; `results` when some users were changed or the users failed for different reasons; the module retries it), `502` (a service failed; `results` as for `409`).
+
+### Policy snapshots (v1 only)
+
+#### `POST /v1/policySnapshots/search`
+
+inforcer's latest snapshot of each current policy across `msTenantIds` or, without it, every tenant of the API client, a page at a time. Each snapshot holds the policy's metadata (name, type, category, timestamps), its own tags, the `baselineTags` it takes from the baselines its tenant is a member of, and the `baselines` it belongs to; not the policy's settings or assignments. Unlike `GET /v1/tenants/{msTenantId}/policies`, it returns Intune policies.
+
+Every filter is optional; text filters match the whole value and ignore case (an unknown `policyTypeName` is a `400` "Unknown policy type", an unknown category value an empty page): `msTenantIds` (1–1000; an empty list is a `400`, leave it out for every tenant), `policyTypeName` (inforcer's type name, such as `Conditional Access Policy`), `product`, `primaryGroup`, `secondaryGroup`, `platform`, `operatingSystem`, `tags` and `baselineTags` (names, up to 32 characters each; any one matches) and `baselineIds` (up to 100; only a baseline tenant's policies belong to baselines). `pageSize` is 1–100 (default 100); a page holds fewer when it would pass about 90,000 characters of JSON or when policies the client may not read were left out, so page until `continuationToken` is `null`. Send the token with the same filters; it expires an hour after it was issued. Snapshots come grouped by tenant (tenants in no particular order) and by snapshot id within a tenant. `baselines` and `baselineIds` can trail a change to a baseline by up to a day. `Get-InforcerPolicySnapshot` sends it.
+
+**Required API scope(s)**: not available with an API key (beta).
+**Required API client permission(s)**: Tenants > Backup & Restore: View (sets the tenants searched). Within each tenant Intune policies are returned only with Tenants > Intune Assignments: View and every other product only with Tenants > Policies: View; policies the client cannot read are left out without an error.
+
+**Response**: `200` with `policySnapshots` ([PolicySnapshot](#policysnapshot)) and `continuationToken`. Errors: `400`, `403` (no Backup & Restore permission), `404`, `409`, `429`.
 
 ### Threat detection and response (v1 only)
 
@@ -1704,7 +1724,35 @@ The answer of `GET /v1/tenants/{msTenantId}/users/{userId}/offboardings/{offboar
 | requestedAt | string (date-time) | When it was requested. |
 | completedAt | string (date-time), nullable | When it finished; `null` while queued or running. |
 | error | object, nullable | Why it failed, as in [MailboxAction](#mailboxaction); `NotStarted` when it failed before any step existed. |
-| steps | object[] | The steps in the order they run (`step`, `status` `pending`/`running`/`succeeded`/`failed`, `completedAt`, `error`); empty until it starts. Steps so far: `revokeSessions`, `blockSignIn`, `hideFromAddressList`, `setAutoReply`, `removeForwarding`, `removeInboxRules`, `convertToShared`, `assignDelegates`, `removeLicenses`; more may be added. A failed step's error code is `StepFailed`, `NotStarted` or `NotRecorded`. |
+| steps | object[] | The steps in the order they run (`step`, `status` `pending`/`running`/`succeeded`/`failed`, `completedAt`, `error`); empty until it starts. Steps so far: `revokeSessions`, `blockSignIn`, `hideFromAddressList`, `setAutoReply`, `removeForwarding`, `removeInboxRules`, `convertToShared`, `assignDelegates`, `removeLicenses`, `revokeCreatedSharingLinks`; more may be added. A failed step's error code is `StepFailed`, `NotStarted` or `NotRecorded`. |
+
+</details>
+
+### PolicySnapshot
+
+<details>
+<summary>Show details</summary>
+
+A policy snapshot, from `POST /v1/policySnapshots/search` (in `policySnapshots`). `Get-InforcerPolicySnapshot` returns it as is (PSTypeName `InforcerCommunity.PolicySnapshot`).
+
+| Property | Type | Description |
+|----------|------|-------------|
+| id | string (uuid) | inforcer's id for the snapshot. |
+| msTenantId | string (uuid) | The tenant. |
+| policyId | string | The policy's id in Microsoft 365. |
+| name | string | The policy's name. |
+| friendlyName | string, nullable | inforcer's friendly name for the policy. |
+| policyTypeName | string, nullable | inforcer's name for the policy type, such as `Conditional Access Policy`; `null` when not recognised. |
+| product | string, nullable | The product of the policy's category, such as `Intune` or `Entra`. |
+| primaryGroup | string, nullable | The category's primary group, such as `Windows`. |
+| secondaryGroup | string, nullable | The category's secondary group, such as `Settings Catalog`. |
+| platform | string, nullable | The category's platform. |
+| operatingSystem | string, nullable | The category's operating system, such as `Windows 10`. |
+| lastChangedTimestamp | string (date-time), nullable | When inforcer last saw the policy change. Can carry a UK offset (`+01:00`) rather than UTC. |
+| lastVerifiedTimestamp | string (date-time) | When inforcer last confirmed the snapshot matches the tenant. |
+| tags | object[] | The policy's own tags ([PolicyTag](#policytag)), ordered by name. |
+| baselineTags | object[] | Tags the policy takes from its tenant's baselines: `baselineId`, `name`, `description` (nullable), ordered by name. |
+| baselines | object[] | The client's baselines the policy belongs to: `id`, `name`, `alignAssignments` (whether member tenants are also compared on assignments), ordered by name. |
 
 </details>
 

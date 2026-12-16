@@ -22,6 +22,7 @@ Click a name for its parameters. Under each cmdlet, the endpoints, permissions, 
 | [Get-InforcerTenant](#get-inforcertenant) | Retrieves tenant information (optional filter by TenantId); `-IncludeSubscriptions` adds the tenant's licences with free seats (API client login only). |
 | [Get-InforcerBaseline](#get-inforcerbaseline) | Retrieves baseline groups and members. |
 | [Get-InforcerTenantPolicies](#get-inforcertenantpolicies) | Retrieves policies for a specified tenant. |
+| [Get-InforcerPolicySnapshot](#get-inforcerpolicysnapshot) | Searches policies across tenants by type, category, tag or baseline, with their tags and baselines (API client login only). |
 | [Get-InforcerAlignmentDetails](#get-inforceralignmentdetails) | Retrieves alignment scores (table or raw format). |
 | [Get-InforcerAuditEvent](#get-inforcerauditevent) | Retrieves audit events (optional EventType, date range; -EventType has tab completion). |
 | [Get-InforcerSupportedEventType](#get-inforcersupportedeventtype) | Returns the canonical list of audit event types accepted by `Get-InforcerAuditEvent -EventType`. Drives the tab completer; cached after first call. |
@@ -430,6 +431,75 @@ The default view shows 8 key properties (`PolicyData` as compact JSON). Use `| S
 
 ---
 
+## Get-InforcerPolicySnapshot
+
+Searches inforcer's latest snapshot of each policy across the tenants you pass, or every tenant the API client may read. Each snapshot holds the policy's name, type and category (`product`, `primaryGroup`, `secondaryGroup`, `platform`, `operatingSystem`), when inforcer last saw it change and last verified it, its own `tags`, the `baselineTags` it takes from its tenant's baselines and the `baselines` it belongs to. It does not hold the policy's settings or assignments: use `Get-InforcerTenantPolicies` or `Export-InforcerTenantDocumentation` for those. Unlike `Get-InforcerTenantPolicies` with an API client, it returns Intune policies.
+
+Every filter is optional. Text filters match the whole value and ignore case; an unknown `-PolicyTypeName` is an error (`400`), an unknown category value returns nothing. Several values in one filter match any of them; different filters must all match. Piped tenants are searched in one request. Snapshots come grouped by tenant, in no particular order. Policies the API client may not read are left out without an error, so a missing product can be a permission gap. Needs a login with an API client; with an API key it stops with `RequiresApiClient`.
+
+<details>
+<summary>Endpoints, permissions and schemas</summary>
+
+**Endpoints called (beta)**: none (not available on the beta API).
+**Required API scope(s) (API key, beta)**: not available with an API key.
+**Endpoints on v1**: `POST /v1/policySnapshots/search` (every page) (+ `GET /v1/tenants` for a tenant name, `GET /v1/baselines` for a baseline name)
+**Required API client permission(s) (v1)**: Tenants > Backup & Restore: View (sets the tenants searched); within each tenant Intune policies also need Tenants > Intune Assignments: View and every other product Tenants > Policies: View (named in the spec) + Tenants (only for a tenant name) + Baselines (only for a baseline name)
+
+**Response schema**: [PolicySnapshot](./API-REFERENCE.md#policysnapshot)
+
+</details>
+
+| Parameter | Type | Mandatory | Description |
+|-----------|------|-----------|-------------|
+| **Format** | String | No | `Raw` (default). |
+| **TenantId** | Object | No | Only snapshots of these tenants: Microsoft tenant ID (GUID) or tenant name. Leave it out to search every tenant; a `-TenantId` with only empty values is refused (`InvalidTenantId`), an empty value next to others is skipped, and an empty pipeline returns nothing. Aliases: `ClientTenantId`, `MsTenantId`. Supports pipeline input by property name. |
+| **BaselineId** | String[] | No | Only policies in at least one of these baselines: baseline GUID or name (up to 100). Only a baseline tenant's policies belong to baselines; can trail a change to a baseline by up to a day. |
+| **Tag** | String[] | No | Only policies with at least one of these policy tags in their own tenant. |
+| **BaselineTag** | String[] | No | Only policies with at least one of these tags taken from their tenant's baselines. |
+| **PolicyTypeName** | String | No | Only this policy type, by inforcer's full name (`policyTypeName` in `Get-InforcerTenantPolicies`), such as `Conditional Access Policy`. An unknown name is an error. |
+| **Product** | String | No | Only this product, such as `Intune` or `Entra`. |
+| **PrimaryGroup** | String | No | Only this primary group, such as `Windows` or `Conditional Access`. |
+| **SecondaryGroup** | String | No | Only this secondary group, such as `Settings Catalog`. |
+| **Platform** | String | No | Only this platform. |
+| **OperatingSystem** | String | No | Only this operating system, such as `Windows 10` or `MacOS`. |
+| **MaxResults** | Int | No | Stop after this many snapshots. `0` = no limit (default). |
+| **OutputType** | String | No | `PowerShellObject` (default) or `JsonObject` (a JSON array, Depth 100). |
+
+<details>
+<summary>Examples</summary>
+
+```powershell
+Get-InforcerPolicySnapshot -TenantId 'Contoso' -Product Intune
+Get-InforcerPolicySnapshot -PolicyTypeName 'Conditional Access Policy' | Group-Object msTenantId | Select-Object Name, Count
+Get-InforcerPolicySnapshot -BaselineId 'Contoso Baseline' -BaselineTag Pilot
+Get-InforcerPolicySnapshot -TenantId 'Contoso' -OutputType JsonObject | Set-Content snapshots.json
+```
+
+</details>
+
+<details>
+<summary>Example output</summary>
+
+```
+Name                  : Win - Experience - U - OneDrive
+PolicyTypeName        : Intune Configuration Policies
+Product               : Intune
+Category              : Windows / Settings Catalog
+OperatingSystem       : Windows 10
+MsTenantId            : 00000000-0000-0000-0000-000000000001
+Tags                  :
+BaselineTags          : Pilot
+Baselines             : Contoso Baseline
+LastChangedTimestamp  : 25/06/2026 23:17:31
+LastVerifiedTimestamp : 16/12/2026 07:20:09
+```
+
+`FriendlyName` shows only when set. `id`, `policyId`, `platform` and the full `tags`, `baselineTags` and `baselines` objects stay on the object (`| Select-Object *`).
+
+</details>
+
+---
+
 ## Get-InforcerAlignmentDetails
 
 Retrieves alignment scores or detailed alignment data. **Format Table** (default): one row per alignment with columns below. **Format Raw**: raw API response. Optional `-TenantId` and `-Tag` filter the table. With `-BaselineId`, retrieves detailed per-policy alignment data. When `-BaselineId` is used without `-TenantId`, the first member tenant is queried (baseline policies are identical across all members).
@@ -747,7 +817,7 @@ inboxRules            : {}
 
 Creates a Microsoft Entra user in a tenant. Needs a login with an API client (`Connect-Inforcer -ClientId -ClientSecret`); with an API key it stops with the error `RequiresApiClient`, because the beta API cannot create users.
 
-The user can sign in by default and must change the password at the first sign-in. `-MailNickname` defaults to the part of `-UserPrincipalName` before the `@`. The password must meet the tenant's password policy; it is sent only in the request body and never written to verbose output. `Get-InforcerUser` can take up to about five minutes to show the new user, because the API caches users. Supports `-WhatIf` and `-Confirm`.
+The user can sign in by default and must change the password at the first sign-in. `-MailNickname` defaults to the part of `-UserPrincipalName` before the `@`. The password must meet the tenant's password policy; it is sent only in the request body and never written to verbose output. `Get-InforcerUser` can take a few seconds to show the new user, until Microsoft Entra has it everywhere. Supports `-WhatIf` and `-Confirm`.
 
 <details>
 <summary>Endpoints, permissions and schemas</summary>
@@ -809,7 +879,7 @@ TenantId          : 00000000-0000-0000-0000-000000000001
 
 Updates a Microsoft Entra user's profile, manager or whether they can sign in, resets their password, changes their licences or group memberships, changes their Exchange Online mailbox (shared or user, online archive, address lists, email addresses, automatic replies, forwarding, permissions, calendar sharing, mail groups, inbox rules, mail apps), removes registered sign-in methods or resets MFA, issues a Temporary Access Pass, or signs them out of every session. Needs a login with an API client (`Connect-Inforcer -ClientId -ClientSecret`); with an API key it stops with the error `RequiresApiClient`, because the beta API cannot change users.
 
-Only the parameters you pass are changed; every other field stays as it is. Pass an empty string (`''`) or `$null` to clear a field, such as `-JobTitle ''`, or `-ManagerId ''` to remove the manager. `DisplayName`, `MailNickname`, `UserPrincipalName`, `Mail` and `UserType` cannot be cleared. `-AccountEnabled $false` blocks sign-in, but existing sessions last until their tokens expire. `Get-InforcerUser` can show the old values for up to about five minutes, because the API caches users. Returns nothing, except the pass with `-TemporaryAccessPass`. Supports `-WhatIf` and `-Confirm`.
+Only the parameters you pass are changed; every other field stays as it is. Pass an empty string (`''`) or `$null` to clear a field, such as `-JobTitle ''`, or `-ManagerId ''` to remove the manager. `DisplayName`, `MailNickname`, `UserPrincipalName`, `Mail` and `UserType` cannot be cleared. `-AccountEnabled $false` blocks sign-in, but existing sessions last until their tokens expire. `Get-InforcerUser` can show the old values for a few seconds, until Microsoft Entra has the change everywhere. Returns nothing, except the pass with `-TemporaryAccessPass`. Supports `-WhatIf` and `-Confirm`.
 
 When the manager could not be changed but the other changes were saved (HTTP 502), the error lists each step and whether it was applied, for example `Steps: profile: succeeded; manager: failed (Manager not found)`.
 

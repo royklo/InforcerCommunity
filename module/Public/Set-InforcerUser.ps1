@@ -51,7 +51,7 @@ function Set-InforcerUser {
 
         -AccountEnabled $false blocks sign-in, but existing sessions last until their tokens expire;
         add -RevokeSessions to end them.
-        Get-InforcerUser can show the old values for up to about five minutes, because the API caches users. Returns nothing, except the pass with -TemporaryAccessPass.
+        Get-InforcerUser can show the old values for a few seconds, until Microsoft Entra has the change everywhere. Returns nothing, except the pass with -TemporaryAccessPass.
 
         When the manager could not be changed but the other changes were saved, the error lists
         each step and whether it was applied.

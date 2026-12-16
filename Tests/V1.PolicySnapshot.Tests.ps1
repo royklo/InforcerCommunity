@@ -1,0 +1,142 @@
+# V1.PolicySnapshot.Tests.ps1
+# Get-InforcerPolicySnapshot (v1 only). Fixtures are anonymised; no network calls.
+
+BeforeAll {
+    Remove-Module -Name 'InforcerCommunity' -ErrorAction SilentlyContinue
+    Import-Module (Join-Path $PSScriptRoot '../module/InforcerCommunity.psd1') -Force
+
+    $script:T1 = '00000000-0000-0000-0000-000000000001'
+    $script:T2 = '00000000-0000-0000-0000-000000000002'
+    $script:B1 = '00000000-0000-0000-0000-0000000000b1'
+
+    function global:Set-SnapSession {
+        param([switch]$Beta)
+        & (Get-Module InforcerCommunity) {
+            param($Beta)
+            $script:InforcerTenantListCache = $null
+            $script:InforcerBaselineListCache = $null
+            $script:InforcerSession = @{
+                AuthMode = $(if ($Beta) { 'ApiKey' } else { 'ClientCredentials' }); ApiVersion = $(if ($Beta) { 'beta' } else { 'v1' })
+                ApiHost = 'https://api.example.invalid'; BaseUrl = 'https://api.example.invalid'; Region = 'uk'; ConnectedAt = Get-Date
+                ApiKey = (ConvertTo-SecureString 'beta-test-key-value' -AsPlainText -Force)
+                ClientId = 'client-id-example'
+                ClientSecret = (ConvertTo-SecureString 'client-secret-example-value' -AsPlainText -Force)
+                AccessToken = (ConvertTo-SecureString 'access-token-example-value' -AsPlainText -Force)
+                TokenExpiresAt = [datetime]::UtcNow.AddMinutes(50)
+            }
+        } $Beta.IsPresent
+    }
+
+    function global:Set-SnapRoute {
+        $global:SnapCalls = [System.Collections.Generic.List[object]]::new()
+        Mock -ModuleName InforcerCommunity Invoke-InforcerHttpRequest {
+            $global:SnapCalls.Add([pscustomobject]@{ Uri = [string]$Request.Uri; Method = $Request.Method; Body = $Request.Body })
+            $json = if ($Request.Uri -match '/v1/baselines$') {
+                '{"baselines":[{"id":"00000000-0000-0000-0000-0000000000b1","name":"Contoso Baseline","members":[],"items":[]}]}'
+            } elseif ($Request.Body -and ($Request.Body | ConvertFrom-Json).continuationToken -eq 'p2') {
+                '{"policySnapshots":[' + ($global:SnapJson -replace '"id":"0000', '"id":"1111') + '],"continuationToken":null}'
+            } else {
+                '{"policySnapshots":[' + $global:SnapJson + '],"continuationToken":"p2"}'
+            }
+            [pscustomobject]@{ StatusCode = 200; Body = ($json | ConvertFrom-Json -Depth 100); Headers = @{} }
+        }
+    }
+
+    $global:SnapJson = '{"id":"00000000-0000-0000-0000-0000000000a1","msTenantId":"' + $script:T1 + '","policyId":"00000000-0000-0000-0000-0000000000c1","name":"Win - OneDrive","friendlyName":null,"policyTypeName":"Intune Configuration Policies","product":"Intune","primaryGroup":"Windows","secondaryGroup":"Settings Catalog","platform":null,"operatingSystem":"Windows 10","lastChangedTimestamp":"2026-06-25T23:17:31.443+01:00","lastVerifiedTimestamp":"2026-12-16T07:20:09.72+00:00","tags":[],"baselineTags":[{"baselineId":"' + $script:B1 + '","name":"Pilot","description":null}],"baselines":[{"id":"' + $script:B1 + '","name":"Contoso Baseline","alignAssignments":false}]}'
+}
+
+AfterAll {
+    foreach ($f in 'Set-SnapSession', 'Set-SnapRoute') { Remove-Item "function:global:$f" -ErrorAction SilentlyContinue }
+    Remove-Variable -Name SnapCalls, SnapJson -Scope Global -ErrorAction SilentlyContinue
+    & (Get-Module InforcerCommunity) { $script:InforcerSession = $null; $script:InforcerTenantListCache = $null; $script:InforcerBaselineListCache = $null }
+}
+
+Describe 'Get-InforcerPolicySnapshot' {
+    It 'sends every filter in the body, follows the continuation token and types the output' {
+        Set-SnapSession; Set-SnapRoute
+        $r = @(Get-InforcerPolicySnapshot -TenantId $script:T1 -BaselineId $script:B1 -Tag Core -BaselineTag Pilot -PolicyTypeName 'Intune Configuration Policies' `
+                -Product Intune -PrimaryGroup Windows -SecondaryGroup 'Settings Catalog' -Platform Windows -OperatingSystem 'Windows 10' -ErrorVariable e)
+        $e | Should -BeNullOrEmpty
+        $r.Count | Should -Be 2
+        $r[0].PSObject.TypeNames[0] | Should -Be 'InforcerCommunity.PolicySnapshot'
+        $r[0].baselines[0].name | Should -Be 'Contoso Baseline'
+        $global:SnapCalls.Count | Should -Be 2
+        $global:SnapCalls[0].Method | Should -Be 'POST'
+        $global:SnapCalls[0].Uri | Should -Be 'https://api.example.invalid/v1/policySnapshots/search'
+        $b = $global:SnapCalls[0].Body | ConvertFrom-Json
+        $b.msTenantIds | Should -Be @($script:T1)
+        $b.baselineIds | Should -Be @($script:B1)
+        $b.tags | Should -Be @('Core')
+        $b.baselineTags | Should -Be @('Pilot')
+        $b.policyTypeName | Should -BeExactly 'Intune Configuration Policies'
+        $b.product | Should -BeExactly 'Intune'
+        $b.primaryGroup | Should -BeExactly 'Windows'
+        $b.secondaryGroup | Should -BeExactly 'Settings Catalog'
+        $b.platform | Should -BeExactly 'Windows'
+        $b.operatingSystem | Should -BeExactly 'Windows 10'
+        $b.pageSize | Should -Be 100
+        ($global:SnapCalls[1].Body | ConvertFrom-Json).continuationToken | Should -Be 'p2'
+    }
+
+    It 'sends no filter by default and caps the page at -MaxResults' {
+        Set-SnapSession; Set-SnapRoute
+        $r = @(Get-InforcerPolicySnapshot -MaxResults 1)
+        $r.Count | Should -Be 1
+        $global:SnapCalls.Count | Should -Be 1
+        $b = $global:SnapCalls[0].Body | ConvertFrom-Json
+        @($b.PSObject.Properties.Name) | Should -Be @('pageSize')
+        $b.pageSize | Should -Be 1
+    }
+
+    It 'resolves a baseline name once and leaves a GUID alone' {
+        Set-SnapSession; Set-SnapRoute
+        $null = Get-InforcerPolicySnapshot -BaselineId 'contoso baseline', $script:B1 -MaxResults 1
+        @($global:SnapCalls | Where-Object Uri -Match '/baselines$').Count | Should -Be 1
+        ($global:SnapCalls[-1].Body | ConvertFrom-Json).baselineIds | Should -Be @($script:B1)
+
+        Set-SnapRoute
+        $null = Get-InforcerPolicySnapshot -BaselineId $script:B1 -MaxResults 1
+        @($global:SnapCalls | Where-Object Uri -Match '/baselines$').Count | Should -Be 0
+    }
+
+    It 'stops with InvalidBaselineId on an unknown baseline name, before searching' {
+        Set-SnapSession; Set-SnapRoute
+        $null = Get-InforcerPolicySnapshot -BaselineId 'No Such Baseline' -ErrorVariable e -ErrorAction SilentlyContinue
+        @($e | Where-Object { $_.FullyQualifiedErrorId -like 'InvalidBaselineId*' }).Count | Should -Be 1
+        @($global:SnapCalls | Where-Object Uri -Match 'policySnapshots').Count | Should -Be 0
+    }
+
+    It 'searches piped tenants in one request' {
+        Set-SnapSession; Set-SnapRoute
+        $null = [pscustomobject]@{ MsTenantId = $script:T1 }, [pscustomobject]@{ MsTenantId = $script:T2 } | Get-InforcerPolicySnapshot -MaxResults 1
+        $global:SnapCalls.Count | Should -Be 1
+        ($global:SnapCalls[0].Body | ConvertFrom-Json).msTenantIds | Should -Be @($script:T1, $script:T2)
+    }
+
+    It 'never widens to every tenant on <Name>' -ForEach @(
+        @{ Name = 'an empty -TenantId'; Call = { Get-InforcerPolicySnapshot -TenantId '' -ErrorVariable e -ErrorAction SilentlyContinue; $e }; ExpectError = $true }
+        @{ Name = 'a -TenantId of only empty values'; Call = { Get-InforcerPolicySnapshot -TenantId @('', $null) -ErrorVariable e -ErrorAction SilentlyContinue; $e }; ExpectError = $true }
+        @{ Name = 'an empty pipeline'; Call = { @() | Where-Object { $false } | Get-InforcerPolicySnapshot }; ExpectError = $false }
+    ) {
+        Set-SnapSession; Set-SnapRoute
+        $errors = & $Call
+        $global:SnapCalls.Count | Should -Be 0
+        if ($ExpectError) { $errors[0].FullyQualifiedErrorId | Should -Match '^InvalidTenantId' } else { $errors | Should -BeNullOrEmpty }
+    }
+
+    It 'returns one JSON array with -OutputType JsonObject' {
+        Set-SnapSession; Set-SnapRoute
+        $json = Get-InforcerPolicySnapshot -OutputType JsonObject
+        $json | Should -BeOfType [string]
+        $a = @($json | ConvertFrom-Json)
+        $a.Count | Should -Be 2
+        $a[0].baselineTags[0].name | Should -Be 'Pilot'
+    }
+
+    It 'stops with RequiresApiClient on an API-key login, without a request' {
+        Set-SnapSession -Beta; Set-SnapRoute
+        $null = Get-InforcerPolicySnapshot -ErrorVariable e -ErrorAction SilentlyContinue
+        $e[0].FullyQualifiedErrorId | Should -Match '^RequiresApiClient'
+        $global:SnapCalls.Count | Should -Be 0
+    }
+}

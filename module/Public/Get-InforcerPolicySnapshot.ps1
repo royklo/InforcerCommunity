@@ -217,12 +217,19 @@ function Get-InforcerPolicySnapshot {
             }
         }
 
-        # A scriptblock streams each page, so `| Select-Object -First n` stops paging.
+        # A scriptblock streams each page, so `| Select-Object -First n` stops paging. Errors of a command piped
+        # inside a function never reach the caller's -ErrorVariable: collect them and write them here.
+        $pageErr = @()
         $snapshots = {
-            Invoke-InforcerPagedRequest -Endpoint '/policySnapshots/search' -Method POST -Body $body -MaxResults $MaxResults |
+            Invoke-InforcerPagedRequest -Endpoint '/policySnapshots/search' -Method POST -Body $body -MaxResults $MaxResults -ErrorAction SilentlyContinue -ErrorVariable pageErr |
                 ForEach-Object { $_.PSObject.TypeNames.Insert(0, 'InforcerCommunity.PolicySnapshot'); $_ }
         }
-        if ($OutputType -eq 'JsonObject') { return ConvertTo-Json -InputObject @(& $snapshots) -Depth 100 }
-        & $snapshots
+        if ($OutputType -eq 'JsonObject') {
+            $json = ConvertTo-Json -InputObject @(. $snapshots) -Depth 100
+            foreach ($problem in @($pageErr)) { $PSCmdlet.WriteError($problem) }
+            return $json
+        }
+        . $snapshots
+        foreach ($problem in @($pageErr)) { $PSCmdlet.WriteError($problem) }
     }
 }

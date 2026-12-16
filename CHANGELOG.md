@@ -10,6 +10,12 @@ The format follows [Conventional Commits](https://www.conventionalcommits.org/) 
 
 - **`Get-InforcerPolicySnapshot`** searches policies across tenants by type, product, category, policy tag, baseline tag or baseline, and shows each policy's tags and the baselines it belongs to. It also returns Intune policies. Needs an API client (client credentials, v1) with the Backup & Restore permission; with an API key it stops with `RequiresApiClient`.
 
+## [1.3.1] - 2026-12-16
+
+### Bug Fixes
+
+- **`Get-InforcerTdrThreat`, `Get-InforcerUser` and `Get-InforcerGroup`** (list and search): an API error now reaches `-ErrorVariable`, once. Before, it only showed on screen.
+
 ### Documentation
 
 - **`New-InforcerUser`** and **`Set-InforcerUser`**: `Get-InforcerUser` now shows a change within seconds. inforcer no longer keeps API answers for up to five minutes, so the help no longer warns about it.

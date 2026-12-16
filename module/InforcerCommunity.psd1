@@ -48,7 +48,7 @@
         PSData = @{
             ProjectUri   = 'https://github.com/royklo/InforcerCommunity'
             LicenseUri   = 'https://github.com/royklo/InforcerCommunity/blob/main/LICENSE'
-            ReleaseNotes = 'v1.4.0: search policies across tenants by type, category, tag or baseline with Get-InforcerPolicySnapshot, and list the SharePoint sites and OneDrives of a tenant with their sharing exceptions, links and guests with Get-InforcerSharePointSite (API client login). See https://github.com/royklo/InforcerCommunity/blob/main/CHANGELOG.md'
+            ReleaseNotes = 'v1.4.0: search policies across tenants by type, category, tag or baseline with Get-InforcerPolicySnapshot (the settings of each policy with -IncludePolicyData), and list the SharePoint sites and OneDrives of a tenant with their sharing exceptions, links and guests with Get-InforcerSharePointSite (API client login). See https://github.com/royklo/InforcerCommunity/blob/main/CHANGELOG.md'
             Tags         = @('Inforcer', 'API', 'Community')
         }
     }

@@ -83,7 +83,6 @@ function Get-InforcerSharePointSite {
         [object]$TenantId,
 
         [Parameter(Mandatory = $false)]
-        [ValidateNotNullOrEmpty()]
         [ValidateLength(1, 256)]
         [string]$Search,
 
@@ -130,25 +129,34 @@ function Get-InforcerSharePointSite {
         $endpoint = "/tenants/$resolvedTenantId/sharePoint/sites?" + ($query -join '&')
 
         # Errors of a command piped inside a function never reach the caller's -ErrorVariable: collect them and write them here.
+        # The scriptblock streams each page, so `| Select-Object -First n` stops paging.
         $last = $null
         $pageErr = @()
-        $sites = @(Invoke-InforcerPagedRequest -Endpoint $endpoint -MaxResults $MaxResults -LastResponse ([ref]$last) -ErrorAction SilentlyContinue -ErrorVariable pageErr |
-            ForEach-Object {
-                if ($piped) { $_.PSObject.Properties.Add([System.Management.Automation.PSNoteProperty]::new('TenantId', $resolvedTenantId)) }
-                $_.PSObject.TypeNames.Insert(0, 'InforcerCommunity.SharePointSite')
-                $_
-            })
-        foreach ($problem in @($pageErr)) { $PSCmdlet.WriteError($problem) }
-        if ($pageErr) { return }
-        if ($last -and $last.PSObject.Properties['oneDrivesHidden'] -and $last.oneDrivesHidden) {
-            Write-Warning "OneDrives of tenant $resolvedTenantId are left out: the API client lacks tenants:onedrive:view on it."
+        $sites = {
+            Invoke-InforcerPagedRequest -Endpoint $endpoint -MaxResults $MaxResults -LastResponse ([ref]$last) -ErrorAction SilentlyContinue -ErrorVariable pageErr |
+                ForEach-Object {
+                    if ($piped) { $_.PSObject.Properties.Add([System.Management.Automation.PSNoteProperty]::new('TenantId', $resolvedTenantId)) }
+                    $_.PSObject.TypeNames.Insert(0, 'InforcerCommunity.SharePointSite')
+                    $_
+                }
+        }
+        $warnHidden = {
+            if (-not $pageErr -and $last -and $last.PSObject.Properties['oneDrivesHidden'] -and $last.oneDrivesHidden) {
+                Write-Warning "OneDrives of tenant $resolvedTenantId are left out: the API client lacks tenants:onedrive:view on it."
+            }
         }
 
         if ($OutputType -eq 'JsonObject') {
-            if ($piped) { $pipedJson.AddRange([object[]]$sites); return }
-            return ConvertTo-Json -InputObject $sites -Depth 100
+            $all = @(. $sites)
+            foreach ($problem in @($pageErr)) { $PSCmdlet.WriteError($problem) }
+            if ($pageErr) { return }
+            . $warnHidden
+            if ($piped) { $pipedJson.AddRange([object[]]$all); return }
+            return ConvertTo-Json -InputObject $all -Depth 100
         }
-        $sites
+        . $sites
+        foreach ($problem in @($pageErr)) { $PSCmdlet.WriteError($problem) }
+        . $warnHidden
     }
 
     end {

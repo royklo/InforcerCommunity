@@ -208,6 +208,22 @@ Describe 'Get-InforcerPolicySnapshot -IncludePolicyData' {
         "$($w[0])" | Should -Match $global:PdIds[29]
     }
 
+    It 'returns nothing and one error when the policy JSON request fails, also under -ErrorAction <Action>' -ForEach @(
+        @{ Action = 'SilentlyContinue' }
+        @{ Action = 'Ignore' }
+    ) {
+        Set-SnapSession
+        Mock -ModuleName InforcerCommunity Invoke-InforcerHttpRequest {
+            if ($Request.Uri -match '/policyData$') {
+                return [pscustomobject]@{ StatusCode = 403; Body = ('{"title":"Forbidden","status":403}' | ConvertFrom-Json); Headers = @{} }
+            }
+            [pscustomobject]@{ StatusCode = 200; Body = ('{"policySnapshots":[{"id":"00000000-0000-0000-0000-000000000001","name":"x","tags":[],"baselineTags":[],"baselines":[]}],"continuationToken":null}' | ConvertFrom-Json); Headers = @{} }
+        }
+        $r = @(Get-InforcerPolicySnapshot -IncludePolicyData -ErrorVariable e -ErrorAction $Action)
+        $r.Count | Should -Be 0
+        if ($Action -eq 'SilentlyContinue') { @($e | Where-Object { "$_" -match '403' }).Count | Should -Be 1 }
+    }
+
     It 'makes no policy JSON request without the switch' {
         Set-SnapSession; Set-SnapRoute
         $null = Get-InforcerPolicySnapshot

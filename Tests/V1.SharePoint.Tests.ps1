@@ -65,6 +65,13 @@ Describe 'Get-InforcerSharePointSite' {
         $global:SpCalls[1].Uri | Should -Match 'continuationToken=p2'
     }
 
+    It 'streams, so Select-Object -First 1 reads one page' {
+        Set-SpSession; Set-SpRoute
+        $r = @(Get-InforcerSharePointSite -TenantId $script:T1 | Select-Object -First 1)
+        $r.Count | Should -Be 1
+        $global:SpCalls.Count | Should -Be 1
+    }
+
     It 'caps the page at -MaxResults' {
         Set-SpSession; Set-SpRoute
         $r = @(Get-InforcerSharePointSite -TenantId $script:T1 -MaxResults 1)

@@ -169,7 +169,7 @@ function Get-InforcerV1CollectionName {
         Returns the name of the single collection property of a v1 list response, or $null for a single object (Private helper).
     .DESCRIPTION
         v1 list responses are an object with exactly one collection plus optional metadata keys
-        (continuationToken, userCount, groupCount, memberCount, failedPolicyTypes). Single-object
+        (continuationToken, userCount, groupCount, memberCount, failedPolicyTypes, lastScanAt, oneDrivesHidden). Single-object
         responses are returned bare and never count as a collection, even when they hold arrays.
     #>
     param($Response)

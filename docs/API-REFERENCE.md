@@ -67,8 +67,8 @@ This document describes the inforcer REST API endpoints, schemas, and response s
   - [UserGroupsChange](#usergroupschange)
   - [GroupMembersChange](#groupmemberschange)
   - [TenantUserOffboarding](#tenantuseroffboarding)
-  - [PolicySnapshot](#policysnapshot)
   - [SharePointSite](#sharepointsite)
+  - [PolicySnapshot](#policysnapshot)
   - [TdrThreat](#tdrthreat)
   - [TdrIndicator](#tdrindicator)
   - [TdrLogEvent](#tdrlogevent)
@@ -1810,6 +1810,7 @@ A policy snapshot, from `POST /v1/policySnapshots/search` (in `policySnapshots`)
 | lastVerifiedTimestamp | string (date-time) | When inforcer last confirmed the snapshot matches the tenant. |
 | tags | object[] | The policy's own tags ([PolicyTag](#policytag)), ordered by name. |
 | baselineTags | object[] | Tags the policy takes from its tenant's baselines: `baselineId`, `name`, `description` (nullable), ordered by name. |
+| policy | object | Only with `Get-InforcerPolicySnapshot -IncludePolicyData`: the policy JSON from `POST /v1/policySnapshots/policyData`, without assignments; `null` for a snapshot named in the warning. |
 | baselines | object[] | The client's baselines the policy belongs to: `id`, `name`, `alignAssignments` (whether member tenants are also compared on assignments), ordered by name. |
 
 </details>

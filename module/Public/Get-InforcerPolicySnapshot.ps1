@@ -245,7 +245,9 @@ function Get-InforcerPolicySnapshot {
             for ($i = 0; $i -lt $all.Count; $i += 25) {
                 $chunk = @($all[$i..([Math]::Min($i + 24, $all.Count - 1))])
                 $answer = Invoke-InforcerApiRequest -Endpoint '/policySnapshots/policyData' -Method POST -PreserveStructure `
-                    -Body (@{ ids = @($chunk.id) } | ConvertTo-Json -Depth 5 -Compress) -ErrorVariable dataErr
+                    -Body (@{ ids = @($chunk.id) } | ConvertTo-Json -Depth 5 -Compress) -ErrorAction SilentlyContinue -ErrorVariable dataErr |
+                    ForEach-Object { $_ }  # piped, so the error reaches the caller once, through WriteError below
+                foreach ($problem in @($dataErr)) { $PSCmdlet.WriteError($problem) }
                 if ($dataErr) { return }
                 $byId = @{}
                 foreach ($p in @($answer.policySnapshots)) { $byId["$($p.id)"] = $p.policy }

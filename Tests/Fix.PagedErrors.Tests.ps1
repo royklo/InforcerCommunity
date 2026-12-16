@@ -1,5 +1,5 @@
 # Fix.PagedErrors.Tests.ps1
-# An API error during paging must reach the caller's -ErrorVariable and stop a caller that asks for -ErrorAction Stop.
+# An API error during paging must reach the caller's -ErrorVariable exactly once, and still stop under -ErrorAction Stop.
 
 BeforeAll {
     Remove-Module -Name 'InforcerCommunity' -ErrorAction SilentlyContinue
@@ -37,7 +37,7 @@ Describe 'Paged cmdlets pass an API error on to the caller' {
     ) {
         $cmd = if ($Cmd) { $Cmd } else { $Name }
         $null = & $cmd @Splat -ErrorVariable e -ErrorAction SilentlyContinue
-        @($e | Where-Object { "$_" -match '403' }).Count | Should -BeGreaterThan 0
+        @($e | Where-Object { "$_" -match '403' }).Count | Should -Be 1
         { & $cmd @Splat -ErrorAction Stop } | Should -Throw '*403*'
     }
 }

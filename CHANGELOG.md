@@ -8,7 +8,7 @@ The format follows [Conventional Commits](https://www.conventionalcommits.org/) 
 
 ### Bug Fixes
 
-- **`Get-InforcerTdrThreat`, `Get-InforcerUser` and `Get-InforcerGroup`** (list and search): an API error now reaches `-ErrorVariable`, and `-ErrorAction Stop` stops the script. Before, the error only showed on screen.
+- **`Get-InforcerTdrThreat`, `Get-InforcerUser` and `Get-InforcerGroup`** (list and search): an API error now reaches `-ErrorVariable`, once. Before, it only showed on screen.
 
 ### Documentation
 

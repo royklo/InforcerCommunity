@@ -46,7 +46,7 @@
         PSData = @{
             ProjectUri   = 'https://github.com/royklo/InforcerCommunity'
             LicenseUri   = 'https://github.com/royklo/InforcerCommunity/blob/main/LICENSE'
-            ReleaseNotes = 'v1.3.1: an API error during paging in Get-InforcerTdrThreat, Get-InforcerUser and Get-InforcerGroup now reaches -ErrorVariable and -ErrorAction Stop; the help no longer warns that Get-InforcerUser can show five-minute-old values. See https://github.com/royklo/InforcerCommunity/blob/main/CHANGELOG.md'
+            ReleaseNotes = 'v1.3.1: an API error during paging in Get-InforcerTdrThreat, Get-InforcerUser and Get-InforcerGroup now reaches -ErrorVariable; the help no longer warns that Get-InforcerUser can show five-minute-old values. See https://github.com/royklo/InforcerCommunity/blob/main/CHANGELOG.md'
             Tags         = @('Inforcer', 'API', 'Community')
         }
     }

@@ -206,7 +206,7 @@ function Get-InforcerGroup {
 
         if ($OutputType -eq 'JsonObject') {
             $listErr = @()
-            $groups = @(. $listGroups)
+            $groups = @(. $listGroups | ForEach-Object { $_ })
             if ($listErr) { foreach ($problem in @($listErr)) { $PSCmdlet.WriteError($problem) }; return }
             if ($piped) { foreach ($g in $groups) { & $addTenantId $g; $pipedJson.Add($g) }; return }
             if ($script:InforcerSession.ApiVersion -eq 'v1') { return ConvertTo-Json -InputObject $groups -Depth 100 }

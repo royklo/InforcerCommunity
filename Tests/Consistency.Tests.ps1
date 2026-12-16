@@ -49,7 +49,7 @@ Describe 'Consistency contract' {
             'Get-InforcerBaseline'          = @('Format', 'TenantId', 'OutputType')
             'Get-InforcerTenantPolicies'    = @('Format', 'TenantId', 'OutputType')
             'Get-InforcerSharePointSite'    = @('Format', 'TenantId', 'Search', 'SiteType', 'MaxResults', 'OutputType')
-            'Get-InforcerPolicySnapshot'    = @('Format', 'TenantId', 'BaselineId', 'Tag', 'BaselineTag', 'PolicyTypeName', 'Product', 'PrimaryGroup', 'SecondaryGroup', 'Platform', 'OperatingSystem', 'MaxResults', 'OutputType')
+            'Get-InforcerPolicySnapshot'    = @('Format', 'TenantId', 'BaselineId', 'Tag', 'BaselineTag', 'PolicyTypeName', 'Product', 'PrimaryGroup', 'SecondaryGroup', 'Platform', 'OperatingSystem', 'IncludePolicyData', 'MaxResults', 'OutputType')
             'Get-InforcerAlignmentDetails'    = @('Format', 'TenantId', 'BaselineId', 'Tag', 'OutputType')
             'Get-InforcerAuditEvent'        = @('EventType', 'DateFrom', 'DateTo', 'User', 'PageSize', 'MaxResults', 'Format', 'OutputType')
             'Get-InforcerSupportedEventType'    = @()

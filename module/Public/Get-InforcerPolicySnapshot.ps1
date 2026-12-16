@@ -11,8 +11,7 @@ function Get-InforcerPolicySnapshot {
         POST /policySnapshots/search, every page. Returns each policy's metadata (name, policyTypeName,
         product, primaryGroup, secondaryGroup, platform, operatingSystem, lastChangedTimestamp,
         lastVerifiedTimestamp), its own tags, the baselineTags it takes from its tenant's baselines and the
-        baselines it belongs to. Not the policy's settings or assignments: use Get-InforcerTenantPolicies or
-        Export-InforcerTenantDocumentation for those. Unlike Get-InforcerTenantPolicies on v1, the search
+        baselines it belongs to. With -IncludePolicyData also the policy's settings, without its assignments. Unlike Get-InforcerTenantPolicies on v1, the search
         returns Intune policies.
 
         Every filter is optional. Text filters match the whole value and ignore case; an unknown
@@ -61,6 +60,11 @@ function Get-InforcerPolicySnapshot {
     .PARAMETER OperatingSystem
         Only policies whose category has this operating system, such as 'Windows 10' or MacOS.
 
+    .PARAMETER IncludePolicyData
+        Adds each policy's JSON as policy, from POST /policySnapshots/policyData (25 snapshots per request): the
+        policy as inforcer last captured it, without its assignments. Snapshots whose JSON is missing or could
+        not be read are named in a warning and have no policy. All snapshots are collected first.
+
     .PARAMETER MaxResults
         Stop after this many snapshots. 0 = no limit (default).
 
@@ -82,6 +86,12 @@ function Get-InforcerPolicySnapshot {
         Get-InforcerPolicySnapshot -BaselineId 'Contoso Baseline' -BaselineTag Pilot
 
         The policies in one baseline that carry the baseline tag Pilot.
+
+    .EXAMPLE
+        Get-InforcerPolicySnapshot -TenantId 'Contoso' -PolicyTypeName 'Conditional Access Policy' -IncludePolicyData |
+            ForEach-Object { $_.policy.state }
+
+        The state of every Conditional Access policy in Contoso.
 
     .EXAMPLE
         Get-InforcerPolicySnapshot -TenantId 'Contoso' -OutputType JsonObject | Set-Content snapshots.json
@@ -146,6 +156,9 @@ function Get-InforcerPolicySnapshot {
         [Parameter(Mandatory = $false)]
         [ValidateNotNullOrEmpty()]
         [string]$OperatingSystem,
+
+        [Parameter(Mandatory = $false)]
+        [switch]$IncludePolicyData,
 
         [Parameter(Mandatory = $false)]
         [ValidateRange(0, [int]::MaxValue)]
@@ -223,6 +236,29 @@ function Get-InforcerPolicySnapshot {
         $snapshots = {
             Invoke-InforcerPagedRequest -Endpoint '/policySnapshots/search' -Method POST -Body $body -MaxResults $MaxResults -ErrorAction SilentlyContinue -ErrorVariable pageErr |
                 ForEach-Object { $_.PSObject.TypeNames.Insert(0, 'InforcerCommunity.PolicySnapshot'); $_ }
+        }
+        if ($IncludePolicyData) {
+            $all = @(. $snapshots)
+            foreach ($problem in @($pageErr)) { $PSCmdlet.WriteError($problem) }
+            if ($pageErr) { return }
+            $missing = [System.Collections.Generic.List[string]]::new()
+            for ($i = 0; $i -lt $all.Count; $i += 25) {
+                $chunk = @($all[$i..([Math]::Min($i + 24, $all.Count - 1))])
+                $answer = Invoke-InforcerApiRequest -Endpoint '/policySnapshots/policyData' -Method POST -PreserveStructure `
+                    -Body (@{ ids = @($chunk.id) } | ConvertTo-Json -Depth 5 -Compress) -ErrorVariable dataErr
+                if ($dataErr) { return }
+                $byId = @{}
+                foreach ($p in @($answer.policySnapshots)) { $byId["$($p.id)"] = $p.policy }
+                foreach ($s in $chunk) {
+                    $s | Add-Member -NotePropertyName policy -NotePropertyValue $byId["$($s.id)"] -Force
+                }
+                foreach ($id in @($answer.notFoundIds) + @($answer.failedIds)) { if ($id) { $missing.Add("$id") } }
+            }
+            if ($missing.Count) {
+                Write-Warning "$($missing.Count) snapshot(s) came back without policy JSON (not stored, not readable for this API client, or a failed read that a retry may fix): $($missing -join ', ')"
+            }
+            if ($OutputType -eq 'JsonObject') { return ConvertTo-Json -InputObject $all -Depth 100 }
+            return $all
         }
         if ($OutputType -eq 'JsonObject') {
             $json = ConvertTo-Json -InputObject @(. $snapshots) -Depth 100

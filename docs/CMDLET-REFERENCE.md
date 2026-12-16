@@ -434,7 +434,7 @@ The default view shows 8 key properties (`PolicyData` as compact JSON). Use `| S
 
 ## Get-InforcerPolicySnapshot
 
-Searches inforcer's latest snapshot of each policy across the tenants you pass, or every tenant the API client may read. Each snapshot holds the policy's name, type and category (`product`, `primaryGroup`, `secondaryGroup`, `platform`, `operatingSystem`), when inforcer last saw it change and last verified it, its own `tags`, the `baselineTags` it takes from its tenant's baselines and the `baselines` it belongs to. It does not hold the policy's settings or assignments: use `Get-InforcerTenantPolicies` or `Export-InforcerTenantDocumentation` for those. Unlike `Get-InforcerTenantPolicies` with an API client, it returns Intune policies.
+Searches inforcer's latest snapshot of each policy across the tenants you pass, or every tenant the API client may read. Each snapshot holds the policy's name, type and category (`product`, `primaryGroup`, `secondaryGroup`, `platform`, `operatingSystem`), when inforcer last saw it change and last verified it, its own `tags`, the `baselineTags` it takes from its tenant's baselines and the `baselines` it belongs to. With `-IncludePolicyData` it also adds the policy's settings (the JSON inforcer captured, without assignments). Unlike `Get-InforcerTenantPolicies` with an API client, it returns Intune policies.
 
 Every filter is optional. Text filters match the whole value and ignore case; an unknown `-PolicyTypeName` is an error (`400`), an unknown category value returns nothing. Several values in one filter match any of them; different filters must all match. Piped tenants are searched in one request. Snapshots come grouped by tenant, in no particular order. Policies the API client may not read are left out without an error, so a missing product can be a permission gap. Needs a login with an API client; with an API key it stops with `RequiresApiClient`.
 
@@ -443,7 +443,7 @@ Every filter is optional. Text filters match the whole value and ignore case; an
 
 **Endpoints called (beta)**: none (not available on the beta API).
 **Required API scope(s) (API key, beta)**: not available with an API key.
-**Endpoints on v1**: `POST /v1/policySnapshots/search` (every page) (+ `GET /v1/tenants` for a tenant name, `GET /v1/baselines` for a baseline name)
+**Endpoints on v1**: `POST /v1/policySnapshots/search` (every page), with `-IncludePolicyData` also `POST /v1/policySnapshots/policyData` per 25 snapshots (+ `GET /v1/tenants` for a tenant name, `GET /v1/baselines` for a baseline name)
 **Required API client permission(s) (v1)**: Tenants > Backup & Restore: View (sets the tenants searched); within each tenant Intune policies also need Tenants > Intune Assignments: View and every other product Tenants > Policies: View (named in the spec) + Tenants (only for a tenant name) + Baselines (only for a baseline name)
 
 **Response schema**: [PolicySnapshot](./API-REFERENCE.md#policysnapshot)
@@ -463,6 +463,7 @@ Every filter is optional. Text filters match the whole value and ignore case; an
 | **SecondaryGroup** | String | No | Only this secondary group, such as `Settings Catalog`. |
 | **Platform** | String | No | Only this platform. |
 | **OperatingSystem** | String | No | Only this operating system, such as `Windows 10` or `MacOS`. |
+| **IncludePolicyData** | Switch | No | Adds each policy's JSON as `policy` (as inforcer last captured it, without assignments), 25 snapshots per request. Snapshots without JSON are named in a warning. Collects all snapshots first. |
 | **MaxResults** | Int | No | Stop after this many snapshots. `0` = no limit (default). |
 | **OutputType** | String | No | `PowerShellObject` (default) or `JsonObject` (a JSON array, Depth 100). |
 
@@ -473,6 +474,7 @@ Every filter is optional. Text filters match the whole value and ignore case; an
 Get-InforcerPolicySnapshot -TenantId 'Contoso' -Product Intune
 Get-InforcerPolicySnapshot -PolicyTypeName 'Conditional Access Policy' | Group-Object msTenantId | Select-Object Name, Count
 Get-InforcerPolicySnapshot -BaselineId 'Contoso Baseline' -BaselineTag Pilot
+Get-InforcerPolicySnapshot -TenantId 'Contoso' -PolicyTypeName 'Conditional Access Policy' -IncludePolicyData | ForEach-Object { $_.policy.state }
 Get-InforcerPolicySnapshot -TenantId 'Contoso' -OutputType JsonObject | Set-Content snapshots.json
 ```
 

@@ -8,7 +8,7 @@ The format follows [Conventional Commits](https://www.conventionalcommits.org/) 
 
 ### Features
 
-- **`Get-InforcerPolicySnapshot`** searches policies across tenants by type, product, category, policy tag, baseline tag or baseline, and shows each policy's tags and the baselines it belongs to. It also returns Intune policies. Needs an API client (client credentials, v1) with the Backup & Restore permission; with an API key it stops with `RequiresApiClient`.
+- **`Get-InforcerPolicySnapshot`** searches policies across tenants by type, product, category, policy tag, baseline tag or baseline, and shows each policy's tags and the baselines it belongs to. It also returns Intune policies, and with `-IncludePolicyData` each policy's settings. Needs an API client (client credentials, v1) with the Backup & Restore permission; with an API key it stops with `RequiresApiClient`.
 - **`Get-InforcerSharePointSite`** lists a tenant's SharePoint sites and OneDrives as inforcer last scanned them: type, storage, external sharing, and counts of permission exceptions, sharing links (also those anyone can use), guests and people with access. Filter by text or site type. Needs an API client; OneDrives only with the OneDrive view permission, otherwise a warning says they were left out.
 
 ## [1.3.1] - 2026-12-16

@@ -174,3 +174,43 @@ Describe 'Get-InforcerPolicySnapshot' {
         $global:SnapCalls.Count | Should -Be 0
     }
 }
+
+Describe 'Get-InforcerPolicySnapshot -IncludePolicyData' {
+    BeforeAll {
+        $global:PdIds = 1..30 | ForEach-Object { '00000000-0000-0000-0000-{0:d12}' -f $_ }
+    }
+    AfterAll { Remove-Variable -Name PdIds, PdCalls -Scope Global -ErrorAction SilentlyContinue }
+
+    It 'asks for the JSON 25 ids at a time, adds it as policy and names what came back without it' {
+        Set-SnapSession
+        $global:PdCalls = [System.Collections.Generic.List[object]]::new()
+        Mock -ModuleName InforcerCommunity Invoke-InforcerHttpRequest {
+            $global:PdCalls.Add([pscustomobject]@{ Uri = [string]$Request.Uri; Body = $Request.Body })
+            if ($Request.Uri -match '/policyData$') {
+                $ids = @(($Request.Body | ConvertFrom-Json).ids)
+                $found = @($ids | Where-Object { $_ -ne $global:PdIds[29] } | ForEach-Object { '{"id":"' + $_ + '","policy":{"displayName":"P ' + $_.Substring(24) + '","state":"enabled"}}' })
+                $nf = if ($ids -contains $global:PdIds[29]) { '"' + $global:PdIds[29] + '"' } else { '' }
+                $json = '{"policySnapshots":[' + ($found -join ',') + '],"notFoundIds":[' + $nf + '],"failedIds":[]}'
+            } else {
+                $json = '{"policySnapshots":[' + (($global:PdIds | ForEach-Object { '{"id":"' + $_ + '","msTenantId":"00000000-0000-0000-0000-000000000001","name":"x","tags":[],"baselineTags":[],"baselines":[]}' }) -join ',') + '],"continuationToken":null}'
+            }
+            [pscustomobject]@{ StatusCode = 200; Body = ($json | ConvertFrom-Json -Depth 100); Headers = @{} }
+        }
+        $r = @(Get-InforcerPolicySnapshot -IncludePolicyData -WarningVariable w -WarningAction SilentlyContinue)
+        $r.Count | Should -Be 30
+        $r[0].policy.state | Should -Be 'enabled'
+        $r[29].policy | Should -BeNullOrEmpty
+        $data = @($global:PdCalls | Where-Object Uri -Match '/policyData$')
+        $data.Count | Should -Be 2
+        @(($data[0].Body | ConvertFrom-Json).ids).Count | Should -Be 25
+        @(($data[1].Body | ConvertFrom-Json).ids).Count | Should -Be 5
+        @($w).Count | Should -Be 1
+        "$($w[0])" | Should -Match $global:PdIds[29]
+    }
+
+    It 'makes no policy JSON request without the switch' {
+        Set-SnapSession; Set-SnapRoute
+        $null = Get-InforcerPolicySnapshot
+        @($global:SnapCalls | Where-Object Uri -Match '/policyData$').Count | Should -Be 0
+    }
+}

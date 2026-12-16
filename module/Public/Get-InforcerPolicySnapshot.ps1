@@ -110,32 +110,41 @@ function Get-InforcerPolicySnapshot {
 
         [Parameter(Mandatory = $false)]
         [ValidateCount(1, 100)]
+        [ValidateNotNullOrEmpty()]
         [string[]]$BaselineId,
 
         [Parameter(Mandatory = $false)]
+        [ValidateNotNullOrEmpty()]
         [ValidateLength(1, 32)]
         [string[]]$Tag,
 
         [Parameter(Mandatory = $false)]
+        [ValidateNotNullOrEmpty()]
         [ValidateLength(1, 32)]
         [string[]]$BaselineTag,
 
         [Parameter(Mandatory = $false)]
+        [ValidateNotNullOrEmpty()]
         [string]$PolicyTypeName,
 
         [Parameter(Mandatory = $false)]
+        [ValidateNotNullOrEmpty()]
         [string]$Product,
 
         [Parameter(Mandatory = $false)]
+        [ValidateNotNullOrEmpty()]
         [string]$PrimaryGroup,
 
         [Parameter(Mandatory = $false)]
+        [ValidateNotNullOrEmpty()]
         [string]$SecondaryGroup,
 
         [Parameter(Mandatory = $false)]
+        [ValidateNotNullOrEmpty()]
         [string]$Platform,
 
         [Parameter(Mandatory = $false)]
+        [ValidateNotNullOrEmpty()]
         [string]$OperatingSystem,
 
         [Parameter(Mandatory = $false)]
@@ -190,7 +199,8 @@ function Get-InforcerPolicySnapshot {
         if ($BaselineId) {
             $baselineData = $null
             if (@($BaselineId | Where-Object { -not ($_ -as [guid]) }).Count) {
-                $baselineData = @(Get-InforcerBaselineList)
+                $baselineData = @(Get-InforcerBaselineList -ErrorVariable listErr)
+                if ($listErr) { return }
             }
             try {
                 $body['baselineIds'] = @(@(foreach ($b in $BaselineId) { Resolve-InforcerBaselineId -BaselineId $b -BaselineData $baselineData }) | Select-Object -Unique)
@@ -202,14 +212,17 @@ function Get-InforcerPolicySnapshot {
         if ($Tag) { $body['tags'] = @($Tag) }
         if ($BaselineTag) { $body['baselineTags'] = @($BaselineTag) }
         foreach ($f in 'PolicyTypeName', 'Product', 'PrimaryGroup', 'SecondaryGroup', 'Platform', 'OperatingSystem') {
-            if ($PSBoundParameters.ContainsKey($f) -and $PSBoundParameters[$f]) {
+            if ($PSBoundParameters.ContainsKey($f)) {
                 $body[$f.Substring(0, 1).ToLowerInvariant() + $f.Substring(1)] = $PSBoundParameters[$f]
             }
         }
 
-        $snapshots = Invoke-InforcerPagedRequest -Endpoint '/policySnapshots/search' -Method POST -Body $body -MaxResults $MaxResults |
-            ForEach-Object { $_.PSObject.TypeNames.Insert(0, 'InforcerCommunity.PolicySnapshot'); $_ }
-        if ($OutputType -eq 'JsonObject') { return ConvertTo-Json -InputObject @($snapshots) -Depth 100 }
-        $snapshots
+        # A scriptblock streams each page, so `| Select-Object -First n` stops paging.
+        $snapshots = {
+            Invoke-InforcerPagedRequest -Endpoint '/policySnapshots/search' -Method POST -Body $body -MaxResults $MaxResults |
+                ForEach-Object { $_.PSObject.TypeNames.Insert(0, 'InforcerCommunity.PolicySnapshot'); $_ }
+        }
+        if ($OutputType -eq 'JsonObject') { return ConvertTo-Json -InputObject @(& $snapshots) -Depth 100 }
+        & $snapshots
     }
 }

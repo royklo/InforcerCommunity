@@ -68,6 +68,7 @@ Describe 'Get-InforcerPolicySnapshot' {
         $b.baselineIds | Should -Be @($script:B1)
         $b.tags | Should -Be @('Core')
         $b.baselineTags | Should -Be @('Pilot')
+        foreach ($list in 'msTenantIds', 'baselineIds', 'tags', 'baselineTags') { $global:SnapCalls[0].Body | Should -Match ('"' + $list + '":\[') }
         $b.policyTypeName | Should -BeExactly 'Intune Configuration Policies'
         $b.product | Should -BeExactly 'Intune'
         $b.primaryGroup | Should -BeExactly 'Windows'
@@ -122,6 +123,39 @@ Describe 'Get-InforcerPolicySnapshot' {
         $errors = & $Call
         $global:SnapCalls.Count | Should -Be 0
         if ($ExpectError) { $errors[0].FullyQualifiedErrorId | Should -Match '^InvalidTenantId' } else { $errors | Should -BeNullOrEmpty }
+    }
+
+    It 'refuses an empty <Name> instead of searching everything' -ForEach @(
+        @{ Name = '-BaselineId'; Splat = @{ BaselineId = '' } }
+        @{ Name = '-Product'; Splat = @{ Product = '' } }
+        @{ Name = '-Product $null'; Splat = @{ Product = $null } }
+        @{ Name = '-PolicyTypeName'; Splat = @{ PolicyTypeName = '' } }
+        @{ Name = '-Tag @()'; Splat = @{ Tag = @() } }
+        @{ Name = '-BaselineTag @()'; Splat = @{ BaselineTag = @() } }
+    ) {
+        Set-SnapSession; Set-SnapRoute
+        { Get-InforcerPolicySnapshot @Splat -ErrorAction Stop } | Should -Throw -ErrorId 'ParameterArgumentValidationError*'
+        $global:SnapCalls.Count | Should -Be 0
+    }
+
+    It 'stops after the first page when the pipeline asks for one snapshot' {
+        Set-SnapSession; Set-SnapRoute
+        $r = @(Get-InforcerPolicySnapshot | Select-Object -First 1)
+        $r.Count | Should -Be 1
+        $global:SnapCalls.Count | Should -Be 1
+    }
+
+    It 'reports a failed baseline list once, not as an unknown baseline' {
+        Set-SnapSession
+        $global:SnapCalls = [System.Collections.Generic.List[object]]::new()
+        Mock -ModuleName InforcerCommunity Invoke-InforcerHttpRequest {
+            $global:SnapCalls.Add([pscustomobject]@{ Uri = [string]$Request.Uri })
+            [pscustomobject]@{ StatusCode = 500; Body = ('{"title":"Server error","status":500}' | ConvertFrom-Json); Headers = @{} }
+        }
+        $null = Get-InforcerPolicySnapshot -BaselineId 'Contoso Baseline' -ErrorVariable e -ErrorAction SilentlyContinue
+        @($global:SnapCalls | Where-Object Uri -Match '/baselines$').Count | Should -Be 1
+        @($global:SnapCalls | Where-Object Uri -Match 'policySnapshots').Count | Should -Be 0
+        @($e | Where-Object { $_.FullyQualifiedErrorId -like 'InvalidBaselineId*' }).Count | Should -Be 0
     }
 
     It 'returns one JSON array with -OutputType JsonObject' {

@@ -4,7 +4,7 @@ This document describes each cmdlet with parameters, usage examples, and **examp
 
 > **Tip**: For detailed property definitions and API schemas, see the [API Reference](./API-REFERENCE.md).
 
-> **Logins**: every cmdlet works with both logins, except `New-InforcerUser`, `Set-InforcerUser`, `Set-InforcerGroup`, `Get-InforcerPolicySnapshot`, `Get-InforcerTdrThreat`, `Get-InforcerTdrIndicator`, `Get-InforcerTdrLog`, `Get-InforcerTdrAutoContainment` and `Set-InforcerTdrAutoContainment`, which need an API client because the beta API cannot create or change users and groups and has no policy snapshot search and no threat detection and response endpoints. An API client (`Connect-Inforcer -ClientId -ClientSecret`) uses the v1 API; an API key (`-ApiKey`) uses the legacy beta API. Each cmdlet lists the beta API-key scopes and the v1 API client permissions it needs. The v1 permission mapping is unconfirmed (see [API client permissions](./API-REFERENCE.md#api-client-permissions-v1)). Tenant IDs: Microsoft tenant ID (GUID) or name on both logins; the numeric Client Tenant ID only with an API key. `-TenantId` has the aliases `ClientTenantId` and `MsTenantId`.
+> **Logins**: every cmdlet works with both logins, except `New-InforcerUser`, `Set-InforcerUser`, `Set-InforcerGroup`, `Get-InforcerPolicySnapshot`, `Get-InforcerSharePointSite`, `Get-InforcerTdrThreat`, `Get-InforcerTdrIndicator`, `Get-InforcerTdrLog`, `Get-InforcerTdrAutoContainment` and `Set-InforcerTdrAutoContainment`, which need an API client because the beta API cannot create or change users and groups and has no policy snapshot search, SharePoint or threat detection and response endpoints. An API client (`Connect-Inforcer -ClientId -ClientSecret`) uses the v1 API; an API key (`-ApiKey`) uses the legacy beta API. Each cmdlet lists the beta API-key scopes and the v1 API client permissions it needs. The v1 permission mapping is unconfirmed (see [API client permissions](./API-REFERENCE.md#api-client-permissions-v1)). Tenant IDs: Microsoft tenant ID (GUID) or name on both logins; the numeric Client Tenant ID only with an API key. `-TenantId` has the aliases `ClientTenantId` and `MsTenantId`.
 
 > **Note**: Default output shows key properties. Use `| Select-Object *` to see all properties including raw API fields.
 
@@ -23,6 +23,7 @@ Click a name for its parameters. Under each cmdlet, the endpoints, permissions, 
 | [Get-InforcerBaseline](#get-inforcerbaseline) | Retrieves baseline groups and members. |
 | [Get-InforcerTenantPolicies](#get-inforcertenantpolicies) | Retrieves policies for a specified tenant. |
 | [Get-InforcerPolicySnapshot](#get-inforcerpolicysnapshot) | Searches policies across tenants by type, category, tag or baseline, with their tags and baselines (API client login only). |
+| [Get-InforcerSharePointSite](#get-inforcersharepointsite) | Lists a tenant's SharePoint sites and OneDrives with their sharing exceptions, links and guests (API client login only). |
 | [Get-InforcerAlignmentDetails](#get-inforceralignmentdetails) | Retrieves alignment scores (table or raw format). |
 | [Get-InforcerAuditEvent](#get-inforcerauditevent) | Retrieves audit events (optional EventType, date range; -EventType has tab completion). |
 | [Get-InforcerSupportedEventType](#get-inforcersupportedeventtype) | Returns the canonical list of audit event types accepted by `Get-InforcerAuditEvent -EventType`. Drives the tab completer; cached after first call. |
@@ -495,6 +496,68 @@ LastVerifiedTimestamp : 16/12/2026 07:20:09
 ```
 
 `FriendlyName` shows only when set. `id`, `policyId`, `platform` and the full `tags`, `baselineTags` and `baselines` objects stay on the object (`| Select-Object *`).
+
+</details>
+
+---
+
+## Get-InforcerSharePointSite
+
+Lists a tenant's SharePoint sites (subsites among them) and OneDrives as inforcer last scanned them: title, URL, type, whether it is a subsite, hub site or connected to Teams, storage, whether it allows external sharing, and inforcer's counts of permission exceptions (items that break inheritance), sharing links, links anyone can use, guests and people with access. Counts and details are empty until inforcer has scanned the site. OneDrives are listed only when the API client holds the OneDrive view permission on the tenant; otherwise a warning says they were left out. A tenant that is not enrolled for SharePoint scans is not found; one whose first scan has not finished is a `409`. Needs a login with an API client; with an API key it stops with `RequiresApiClient`.
+
+<details>
+<summary>Endpoints, permissions and schemas</summary>
+
+**Endpoints called (beta)**: none (not available on the beta API).
+**Required API scope(s) (API key, beta)**: not available with an API key.
+**Endpoints on v1**: `GET /v1/tenants/{msTenantId}/sharePoint/sites` (every page) (+ `GET /v1/tenants` for a tenant name)
+**Required API client permission(s) (v1)**: not named in the spec *(unconfirmed)*; OneDrives also need `tenants:onedrive:view` + Tenants (only for a tenant name)
+
+**Response schema**: [SharePointSite](./API-REFERENCE.md#sharepointsite)
+
+</details>
+
+| Parameter | Type | Mandatory | Description |
+|-----------|------|-----------|-------------|
+| **Format** | String | No | `Raw` (default). |
+| **TenantId** | Object | Yes | Microsoft tenant ID (GUID) or tenant name. Aliases: `ClientTenantId`, `MsTenantId`. Supports pipeline input by property name; piped tenants are listed in turn and each site gets a `TenantId`. |
+| **Search** | String | No | Only sites whose title or URL contains this text (ignoring case, up to 256 characters). |
+| **SiteType** | String | No | `team`, `communication`, `other` or `onedrive`. Sites whose type is not read yet are left out. |
+| **MaxResults** | Int | No | Stop after this many sites per tenant. `0` = no limit (default). |
+| **OutputType** | String | No | `PowerShellObject` (default) or `JsonObject` (a JSON array, Depth 100). |
+
+<details>
+<summary>Examples</summary>
+
+```powershell
+Get-InforcerSharePointSite -TenantId 'Contoso'
+Get-InforcerSharePointSite -TenantId 'Contoso' | Where-Object anyoneLinkCount -gt 0 | Sort-Object anyoneLinkCount -Descending | Select-Object title, url, anyoneLinkCount
+Get-InforcerSharePointSite -TenantId 'Contoso' -SiteType team -Search finance
+Get-InforcerSharePointSite -TenantId 'Contoso' -OutputType JsonObject | Set-Content sites.json
+```
+
+</details>
+
+<details>
+<summary>Example output</summary>
+
+```
+Title                : Finance
+Url                  : https://contoso.sharepoint.com/sites/Finance
+SiteType             : team
+Subsite              : False
+TeamsConnected       : True
+ExternalSharing      : True
+ExceptionCount       : 14
+LinkCount            : 9
+AnyoneLinkCount      : 2
+GuestCount           : 3
+UsersWithAccessCount : 41
+StorageUsedGB        : 12.37
+LastScannedAt        : 16/12/2026 03:12:40
+```
+
+`StorageUsedGB` shows only when set (not for a subsite). `id`, `sharePointSiteId`, `hubSite`, `createdAt`, `lastActivityAt` and the quota stay on the object (`| Select-Object *`).
 
 </details>
 

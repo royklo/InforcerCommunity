@@ -18,6 +18,8 @@ function Invoke-InforcerPagedRequest {
         v1 only: maps items to canonical property names.
     .PARAMETER MaxResults
         Stop after this many items. 0 = no limit.
+    .PARAMETER LastResponse
+        Receives the last page's full response, for page-level fields such as oneDrivesHidden.
     #>
     [CmdletBinding()]
     [OutputType([object])]
@@ -39,7 +41,10 @@ function Invoke-InforcerPagedRequest {
 
         [Parameter(Mandatory = $false)]
         [ValidateRange(0, [int]::MaxValue)]
-        [int]$MaxResults = 0
+        [int]$MaxResults = 0,
+
+        [Parameter(Mandatory = $false)]
+        [ref]$LastResponse
     )
 
     $count = 0
@@ -61,6 +66,7 @@ function Invoke-InforcerPagedRequest {
 
         $response = Invoke-InforcerApiRequest @request
         if ($null -eq $response) { break }
+        if ($LastResponse) { $LastResponse.Value = $response }
 
         $pageItems = $null
         $container = $response

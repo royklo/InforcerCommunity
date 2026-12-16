@@ -30,10 +30,10 @@ Describe 'Consistency contract' {
         $path = Get-InforcerCommunityManifestPath
         Import-Module $path -Force
         $script:exported = (Get-Module -Name 'InforcerCommunity').ExportedCommands.Keys
-        $script:expectedCount = 30
+        $script:expectedCount = 31
         $script:expectedNames = @(
             'Connect-Inforcer', 'Disconnect-Inforcer', 'Test-InforcerConnection',
-            'Get-InforcerTenant', 'Get-InforcerBaseline', 'Get-InforcerTenantPolicies', 'Get-InforcerPolicySnapshot',
+            'Get-InforcerTenant', 'Get-InforcerBaseline', 'Get-InforcerTenantPolicies', 'Get-InforcerPolicySnapshot', 'Get-InforcerSharePointSite',
             'Get-InforcerAlignmentDetails', 'Get-InforcerAuditEvent', 'Get-InforcerSupportedEventType',
             'Get-InforcerUser', 'New-InforcerUser', 'Set-InforcerUser', 'Get-InforcerGroup', 'Set-InforcerGroup', 'Get-InforcerRole', 'Get-InforcerSecureScore',
             'Get-InforcerTdrThreat', 'Get-InforcerTdrIndicator', 'Get-InforcerTdrLog', 'Get-InforcerTdrAutoContainment', 'Set-InforcerTdrAutoContainment',
@@ -48,6 +48,7 @@ Describe 'Consistency contract' {
             'Get-InforcerTenant'            = @('Format', 'TenantId', 'IncludeSubscriptions', 'OutputType')
             'Get-InforcerBaseline'          = @('Format', 'TenantId', 'OutputType')
             'Get-InforcerTenantPolicies'    = @('Format', 'TenantId', 'OutputType')
+            'Get-InforcerSharePointSite'    = @('Format', 'TenantId', 'Search', 'SiteType', 'MaxResults', 'OutputType')
             'Get-InforcerPolicySnapshot'    = @('Format', 'TenantId', 'BaselineId', 'Tag', 'BaselineTag', 'PolicyTypeName', 'Product', 'PrimaryGroup', 'SecondaryGroup', 'Platform', 'OperatingSystem', 'MaxResults', 'OutputType')
             'Get-InforcerAlignmentDetails'    = @('Format', 'TenantId', 'BaselineId', 'Tag', 'OutputType')
             'Get-InforcerAuditEvent'        = @('EventType', 'DateFrom', 'DateTo', 'User', 'PageSize', 'MaxResults', 'Format', 'OutputType')
@@ -231,6 +232,7 @@ Describe 'No-silent-failure contract' {
 
     It '<Name> produces an error when not connected' -ForEach @(
         @{ Name = 'Get-InforcerPolicySnapshot'; Splat = @{} }
+        @{ Name = 'Get-InforcerSharePointSite'; Splat = @{ TenantId = 'Contoso' } }
         @{ Name = 'Get-InforcerTdrThreat'; Splat = @{} }
         @{ Name = 'Get-InforcerTdrIndicator'; Splat = @{} }
         @{ Name = 'Get-InforcerTdrLog'; Splat = @{ TenantId = 'Contoso' } }

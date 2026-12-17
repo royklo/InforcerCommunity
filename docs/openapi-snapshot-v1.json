@@ -1275,6 +1275,25 @@
         ],
         "type": "object"
       },
+      "getPolicySnapshotJsonRequest": {
+        "description": "The policy snapshots to get the policy JSON of",
+        "properties": {
+          "ids": {
+            "description": "The policy snapshot ids, being the id of each searchPolicySnapshots result, not its policyId. Duplicates are ignored",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 25,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "type": "object"
+      },
       "group": {
         "description": "A Microsoft Entra group of a tenant, read from Microsoft Graph",
         "properties": {
@@ -2614,6 +2633,237 @@
         ],
         "type": "object"
       },
+      "policySnapshot": {
+        "description": "inforcer's latest snapshot of a policy",
+        "properties": {
+          "baselineTags": {
+            "description": "The policy tags the policy takes from the baselines its tenant is a member of, ordered by name, empty when it has none. A tag set on a baseline's policy applies to the policy of the same type and name in each member tenant",
+            "items": {
+              "$ref": "#/components/schemas/policySnapshotBaselineTag"
+            },
+            "type": "array"
+          },
+          "baselines": {
+            "description": "The client's baselines the policy belongs to, ordered by name, empty when it is in none. Only a baseline tenant's policies belong to baselines. Can trail a change to a baseline or its policies until inforcer next resolves the baseline, at most a day",
+            "items": {
+              "$ref": "#/components/schemas/policySnapshotBaseline"
+            },
+            "type": "array"
+          },
+          "friendlyName": {
+            "description": "inforcer's friendly name for the policy, or null when inforcer has none",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "description": "inforcer's id for the snapshot",
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastChangedTimestamp": {
+            "description": "When inforcer last saw the policy change, or null when unknown",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "lastVerifiedTimestamp": {
+            "description": "When inforcer last confirmed the snapshot matches the tenant",
+            "format": "date-time",
+            "type": "string"
+          },
+          "msTenantId": {
+            "$ref": "#/components/schemas/msTenantId"
+          },
+          "name": {
+            "description": "The policy's name",
+            "type": "string"
+          },
+          "operatingSystem": {
+            "description": "The operating system of the policy's category, or null when there is none",
+            "nullable": true,
+            "type": "string"
+          },
+          "platform": {
+            "description": "The platform of the policy's category, or null when there is none",
+            "nullable": true,
+            "type": "string"
+          },
+          "policyId": {
+            "description": "The policy's id in Microsoft 365",
+            "type": "string"
+          },
+          "policyTypeName": {
+            "description": "inforcer's name for the policy type, such as Conditional Access Policy, or null when the type is not recognised",
+            "nullable": true,
+            "type": "string"
+          },
+          "primaryGroup": {
+            "description": "The primary group of the policy's category, or null when there is none",
+            "nullable": true,
+            "type": "string"
+          },
+          "product": {
+            "description": "The product of the policy's category, or null when the policy has no category",
+            "nullable": true,
+            "type": "string"
+          },
+          "secondaryGroup": {
+            "description": "The secondary group of the policy's category, or null when there is none",
+            "nullable": true,
+            "type": "string"
+          },
+          "tags": {
+            "description": "The policy tags set on the policy in its own tenant, ordered by name, empty when it has none",
+            "items": {
+              "$ref": "#/components/schemas/policyTag"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "msTenantId",
+          "policyId",
+          "name",
+          "friendlyName",
+          "policyTypeName",
+          "product",
+          "primaryGroup",
+          "secondaryGroup",
+          "platform",
+          "operatingSystem",
+          "lastChangedTimestamp",
+          "lastVerifiedTimestamp",
+          "tags",
+          "baselineTags",
+          "baselines"
+        ],
+        "type": "object"
+      },
+      "policySnapshotBaseline": {
+        "description": "A baseline a policy belongs to",
+        "properties": {
+          "alignAssignments": {
+            "description": "Whether member tenants are compared against the policy's assignments as well as its settings",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The baseline's id, as list_baselines returns it",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "The baseline's display name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "alignAssignments"
+        ],
+        "type": "object"
+      },
+      "policySnapshotBaselineTag": {
+        "description": "A policy tag a policy takes from a baseline its tenant is a member of",
+        "properties": {
+          "baselineId": {
+            "description": "The id of the baseline the tag comes from, as list_baselines returns it",
+            "format": "uuid",
+            "type": "string"
+          },
+          "description": {
+            "description": "The tag's description, or null when it has none",
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "description": "The tag's text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "baselineId",
+          "name",
+          "description"
+        ],
+        "type": "object"
+      },
+      "policySnapshotJson": {
+        "description": "The policy JSON of a policy snapshot",
+        "properties": {
+          "id": {
+            "description": "inforcer's id for the policy snapshot, as requested. Not the policy's policyId",
+            "format": "uuid",
+            "type": "string"
+          },
+          "policy": {
+            "description": "The policy as inforcer last captured it from Microsoft 365, without its assignments. Its shape depends on the policy type",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "policy"
+        ],
+        "type": "object"
+      },
+      "policySnapshotJsonList": {
+        "description": "The policy JSON of policy snapshots, with the requested policy snapshot ids that were not found or could not be read",
+        "properties": {
+          "failedIds": {
+            "description": "The requested policy snapshot ids whose policy JSON could not be read, in the order requested, empty when every read succeeded. A retry may return them",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "notFoundIds": {
+            "description": "The requested policy snapshot ids with no snapshot the API client can read, in the order requested, empty when every id was found. An id is listed whether its snapshot does not exist, was deleted, has no stored policy JSON, or is of a tenant or policy type the API client cannot read",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "policySnapshots": {
+            "description": "The policy JSON of each policy snapshot found, in the order requested",
+            "items": {
+              "$ref": "#/components/schemas/policySnapshotJson"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "policySnapshots",
+          "notFoundIds",
+          "failedIds"
+        ],
+        "type": "object"
+      },
+      "policySnapshotList": {
+        "description": "A page of policy snapshots, with a continuationToken for the next page",
+        "properties": {
+          "continuationToken": {
+            "description": "The token to fetch the next page, or null when this is the last page",
+            "nullable": true,
+            "type": "string"
+          },
+          "policySnapshots": {
+            "description": "The snapshots on this page, ordered by tenant then snapshot",
+            "items": {
+              "$ref": "#/components/schemas/policySnapshot"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "policySnapshots",
+          "continuationToken"
+        ],
+        "type": "object"
+      },
       "policyTag": {
         "description": "A tag the client puts on policies in inforcer",
         "properties": {
@@ -2995,6 +3245,93 @@
             "description": "Only events by this user",
             "nullable": true,
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "searchPolicySnapshotsRequest": {
+        "description": "Filters and paging for a search of policy snapshots. Every filter is optional, and text filters are case-insensitive",
+        "properties": {
+          "baselineIds": {
+            "description": "Only snapshots of policies in at least one of these of the client's baselines, by the id list_baselines returns. Can trail a change to a baseline or its policies until inforcer next resolves the baseline, at most a day",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "nullable": true,
+            "type": "array"
+          },
+          "baselineTags": {
+            "description": "Only snapshots of policies with at least one of these baseline tags, by name, as the policy's baselineTags lists them",
+            "items": {
+              "maxLength": 32,
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "continuationToken": {
+            "description": "The token from the previous page, sent with the same filters, to fetch the next one. A continuation token expires an hour after it is issued",
+            "nullable": true,
+            "type": "string"
+          },
+          "msTenantIds": {
+            "description": "Only the snapshots of these tenants, or every tenant of the API client when null. Must not be empty",
+            "items": {
+              "$ref": "#/components/schemas/msTenantId"
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "nullable": true,
+            "type": "array"
+          },
+          "operatingSystem": {
+            "description": "Only snapshots whose category has this operating system",
+            "nullable": true,
+            "type": "string"
+          },
+          "pageSize": {
+            "description": "The most snapshots to return in one page, from 1 to 100. Defaults to 100. A page can hold fewer",
+            "format": "int32",
+            "maximum": 100,
+            "minimum": 1,
+            "nullable": true,
+            "type": "integer"
+          },
+          "platform": {
+            "description": "Only snapshots whose category has this platform",
+            "nullable": true,
+            "type": "string"
+          },
+          "policyTypeName": {
+            "description": "Only snapshots of this policy type, by inforcer's name for it (policyTypeName in getPolicies), such as Conditional Access Policy",
+            "nullable": true,
+            "type": "string"
+          },
+          "primaryGroup": {
+            "description": "Only snapshots whose category has this primary group",
+            "nullable": true,
+            "type": "string"
+          },
+          "product": {
+            "description": "Only snapshots whose category has this product, such as Intune",
+            "nullable": true,
+            "type": "string"
+          },
+          "secondaryGroup": {
+            "description": "Only snapshots whose category has this secondary group",
+            "nullable": true,
+            "type": "string"
+          },
+          "tags": {
+            "description": "Only snapshots of policies with at least one of these policy tags in their own tenant, by name",
+            "items": {
+              "maxLength": 32,
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
           }
         },
         "type": "object"
@@ -3469,6 +3806,175 @@
           "scores",
           "controlProfiles",
           "controlCategoryScores"
+        ],
+        "type": "object"
+      },
+      "sharePointSite": {
+        "description": "A SharePoint site or OneDrive as inforcer last scanned it. The counts are null until inforcer has counted the site for the first time, and the details from the SharePoint admin centre are null until inforcer has read them",
+        "properties": {
+          "anyoneLinkCount": {
+            "description": "Of linkCount, the links anyone with the link can use",
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          },
+          "createdAt": {
+            "description": "When Microsoft created the site. Null until inforcer has read it",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "exceptionCount": {
+            "description": "The items whose permissions break inheritance",
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          },
+          "externalSharing": {
+            "description": "Whether the site collection allows sharing with people outside the organisation. A subsite has its site collection's. Null until inforcer has read it",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "guestCount": {
+            "description": "The guests who hold access to any of the site's items or library roots",
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          },
+          "hubSite": {
+            "description": "Whether the site is a SharePoint hub site. Null until inforcer has read the tenant's hub sites, and for a OneDrive",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The site's id in inforcer, which stays the same for as long as inforcer holds the site",
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastActivityAt": {
+            "description": "When the site collection was last active, as the SharePoint admin centre reports it. Null until inforcer has read it, when the admin centre reports none, and for a subsite",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "lastScannedAt": {
+            "description": "When inforcer last scanned the site, by listing its libraries, as the portal's Last scanned shows it. Null until it has",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "linkCount": {
+            "description": "The sharing links on the site's items and library roots. Until inforcer has counted them one by one, it counts one for each kind of link on an item instead",
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          },
+          "sharePointSiteId": {
+            "description": "The site's id in SharePoint, as Microsoft Graph gives it: its host name, site collection id and web id joined by commas, as Graph's sites endpoints take it",
+            "type": "string"
+          },
+          "siteType": {
+            "description": "The kind of site, from its template: team for a Microsoft 365 group's site, a team site or a Teams channel's site, communication for a communication site, onedrive for a user's OneDrive, and other for any other template. A subsite has its site collection's type. Null until inforcer has read the site's template, except for a OneDrive, which is known from the start",
+            "nullable": true,
+            "type": "string",
+            "x-extensible-enum": [
+              "team",
+              "communication",
+              "other",
+              "onedrive"
+            ]
+          },
+          "storageQuotaBytes": {
+            "description": "The storage the site collection may use, in bytes. Null until inforcer has read it, and for a subsite",
+            "format": "int64",
+            "nullable": true,
+            "type": "integer"
+          },
+          "storageUsedBytes": {
+            "description": "The storage the site collection uses, in bytes. Null until inforcer has read it, and for a subsite",
+            "format": "int64",
+            "nullable": true,
+            "type": "integer"
+          },
+          "subsite": {
+            "description": "Whether the site is a subsite of a site collection rather than its root site. A subsite's storage, quota and last activity are its site collection's, so they are null here",
+            "type": "boolean"
+          },
+          "teamsConnected": {
+            "description": "Whether the site's Microsoft 365 group is a team in Microsoft Teams. Null until inforcer has read the tenant's teams",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "title": {
+            "description": "The site's title",
+            "nullable": true,
+            "type": "string"
+          },
+          "url": {
+            "description": "The site's URL",
+            "type": "string"
+          },
+          "usersWithAccessCount": {
+            "description": "The people, members and guests, who can reach anything in the site, counted once each",
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "sharePointSiteId",
+          "url",
+          "title",
+          "siteType",
+          "subsite",
+          "hubSite",
+          "teamsConnected",
+          "createdAt",
+          "lastActivityAt",
+          "storageUsedBytes",
+          "storageQuotaBytes",
+          "externalSharing",
+          "exceptionCount",
+          "linkCount",
+          "anyoneLinkCount",
+          "guestCount",
+          "usersWithAccessCount",
+          "lastScannedAt"
+        ],
+        "type": "object"
+      },
+      "sharePointSiteList": {
+        "description": "A page of a tenant's SharePoint sites, with a continuationToken for the next page",
+        "properties": {
+          "continuationToken": {
+            "description": "The token to fetch the next page, or null when this is the last page",
+            "nullable": true,
+            "type": "string"
+          },
+          "lastScanAt": {
+            "description": "When inforcer last brought the whole tenant up to date, by a scan of any kind, as the portal's Last scanned shows it. A scan runs in stages, from listing sites and libraries to reading permissions, sharing links and who has access, and each stage has completed a pass since. Null until every stage has completed one",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "oneDrivesHidden": {
+            "description": "Whether the tenant's OneDrives are left out because the caller does not hold tenants:onedrive:view on the tenant",
+            "type": "boolean"
+          },
+          "sites": {
+            "description": "The sites on this page",
+            "items": {
+              "$ref": "#/components/schemas/sharePointSite"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "sites",
+          "lastScanAt",
+          "oneDrivesHidden",
+          "continuationToken"
         ],
         "type": "object"
       },
@@ -6501,6 +7007,111 @@
         ]
       }
     },
+    "/v1/policySnapshots/policyData": {
+      "post": {
+        "description": "Returns the policy JSON of up to 25 policy snapshots, by policy snapshot id: the id of each searchPolicySnapshots result, not its policyId. Requires View on Tenants > Backup & Restore. Within each tenant, Intune policies are returned only with View on Tenants > Intune Assignments, and every other product's policies only with View on Tenants > Policies. Policies are also limited to the types each tenant's licenses cover. A policy snapshot id that is unknown, or of a snapshot the API client cannot read, is listed in notFoundIds rather than failing the request. A policy snapshot whose policy JSON could not be read is listed in failedIds, and a retry may return it.",
+        "operationId": "getPolicySnapshotJson",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "ids": [
+                  "3f2b9c1e-7a4d-4e5f-8b6a-1c2d3e4f5a6b"
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/getPolicySnapshotJsonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/policySnapshotJsonList"
+                }
+              }
+            },
+            "description": "The policy JSON of the policy snapshots the API client can read, in the order requested"
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          }
+        },
+        "summary": "Get the policy JSON of policy snapshots",
+        "tags": [
+          "Policy snapshots"
+        ]
+      }
+    },
+    "/v1/policySnapshots/search": {
+      "post": {
+        "description": "Searches inforcer's latest snapshot of each policy across the API client's tenants, a page at a time. Reads the copy inforcer stored at its last backup rather than querying Microsoft, so it is faster than listTenantPolicies and can search across tenants, but a policy changed since then shows its earlier state. lastVerifiedTimestamp gives the age of each. Snapshots are grouped by tenant, with the tenants in no particular order, and ordered by snapshot id within each tenant. The order is stable across pages but follows no policy attribute such as name or date. Requires View on Tenants > Backup & Restore, which sets the tenants searched. Within each tenant, Intune policies are returned only with View on Tenants > Intune Assignments, and every other product's policies only with View on Tenants > Policies; policies the API client cannot read are left out rather than failing the request. Policies are also limited to the types each tenant's licenses cover.",
+        "operationId": "searchPolicySnapshots",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "msTenantIds": [
+                  "5b0e6b8a-3c6e-4f2a-9a3e-2d1f0c4b7e61"
+                ],
+                "product": "Intune"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/searchPolicySnapshotsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/policySnapshotList"
+                }
+              }
+            },
+            "description": "A page of up to pageSize policy snapshots. A page holds fewer when its snapshots would pass about 90,000 characters of JSON, or when snapshots of types the API client cannot read were left out, so page until continuationToken is null to get all snapshots. A snapshot that exceeds that size on its own is returned alone on its page"
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          }
+        },
+        "summary": "Search policy snapshots",
+        "tags": [
+          "Policy snapshots"
+        ]
+      }
+    },
     "/v1/reports/runs": {
       "get": {
         "description": "Lists the client's report runs from the last 7 days, newest first, up to 500. The list always includes runs that the API client or its owner user started. With permission to view others' report runs, it also includes scheduled runs and runs that others started, when the API client can run those reports on all of the run's tenants.",
@@ -7761,7 +8372,7 @@
     },
     "/v1/tenants/{msTenantId}/policies": {
       "get": {
-        "description": "Lists the policies of a tenant in the API client's tenant scope, in inforcer's policy format",
+        "description": "Lists the policies of a tenant in the API client's tenant scope, in inforcer's policy format. Reads the tenant's current policies from Microsoft. For a faster read of the latest stored copy, or a search across tenants, use searchPolicySnapshots.",
         "operationId": "listTenantPolicies",
         "parameters": [
           {
@@ -7852,6 +8463,100 @@
         "summary": "Get tenant secure scores",
         "tags": [
           "Secure scores"
+        ]
+      }
+    },
+    "/v1/tenants/{msTenantId}/sharePoint/sites": {
+      "get": {
+        "description": "Lists a tenant's SharePoint sites, subsites among them, as inforcer last scanned them, a page at a time in no particular but stable order, each with counts of its permission exceptions, sharing links and guests. The tenant's OneDrives are listed too when the caller holds tenants:onedrive:view on the tenant, and left out otherwise, which oneDrivesHidden says. A tenant that is not enrolled for SharePoint scans, or whose enrolment is disabled, is not found. An enrolled tenant whose first full scan has not finished is a 409 whose problem type is urn:inforcer:problem:sharepoint-tenant-not-scanned.",
+        "operationId": "listTenantSharePointSites",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "Only sites whose title or URL contains this text, ignoring case. At most 256 characters",
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only sites of this type, as siteType gives it. A site whose type is not read yet is left out. onedrive lists nothing for a caller that does not hold tenants:onedrive:view on the tenant",
+            "in": "query",
+            "name": "siteType",
+            "schema": {
+              "enum": [
+                "team",
+                "communication",
+                "other",
+                "onedrive"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "The most sites to return in one page",
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "default": 100,
+              "format": "int32",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The token from the previous page, to fetch the next one. Pass the same search and siteType with it",
+            "in": "query",
+            "name": "continuationToken",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/sharePointSiteList"
+                }
+              }
+            },
+            "description": "A page of up to pageSize (default 100, at most 200) of the tenant's SharePoint sites"
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          }
+        },
+        "summary": "List tenant SharePoint sites",
+        "tags": [
+          "SharePoint"
         ]
       }
     },
@@ -10982,6 +11687,14 @@
     {
       "description": "The activity log of an API client's client",
       "name": "Audit events"
+    },
+    {
+      "description": "inforcer's stored copies of the policies of an API client's tenants, as of their latest backup. Faster than listing a tenant's policies live",
+      "name": "Policy snapshots"
+    },
+    {
+      "description": "A tenant's SharePoint sites and OneDrives, as inforcer last scanned them",
+      "name": "SharePoint"
     },
     {
       "description": "Threat detection and response",

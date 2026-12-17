@@ -11,13 +11,15 @@ module/
 ├── InforcerCommunity.Format.ps1xml  # Default table/list formats
 ├── InforcerCommunity.Types.ps1xml   # Type definitions
 ├── README.md                        # This file
-├── Public/                          # Exported cmdlets (29)
+├── Public/                          # Exported cmdlets (31)
 │   ├── Connect-Inforcer.ps1
 │   ├── Disconnect-Inforcer.ps1
 │   ├── Test-InforcerConnection.ps1
 │   ├── Get-InforcerTenant.ps1
 │   ├── Get-InforcerBaseline.ps1
 │   ├── Get-InforcerTenantPolicies.ps1
+│   ├── Get-InforcerPolicySnapshot.ps1
+│   ├── Get-InforcerSharePointSite.ps1
 │   ├── Get-InforcerAlignmentDetails.ps1
 │   ├── Get-InforcerAuditEvent.ps1
 │   ├── Get-InforcerSupportedEventType.ps1

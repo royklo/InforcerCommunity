@@ -181,6 +181,8 @@ Some output contains personal data (names, UPNs, email addresses, IP addresses, 
 | **Get-InforcerTenant**         | Retrieves tenant information (optional filter by TenantId); `-IncludeSubscriptions` adds the tenant's licences with free seats (API client login only). |
 | **Get-InforcerBaseline**       | Retrieves baseline groups and members.                      |
 | **Get-InforcerTenantPolicies** | Retrieves policies for a specified tenant.                  |
+| **Get-InforcerSharePointSite** | Lists a tenant's SharePoint sites and OneDrives with their sharing exceptions, links and guests (API client login only). |
+| **Get-InforcerPolicySnapshot** | Searches policies across tenants by type, category, tag or baseline (API client login only). |
 | **Get-InforcerAlignmentDetails** | Retrieves alignment scores (table or raw format).           |
 | **Get-InforcerAuditEvent**     | Retrieves audit events (optional EventType, date range; -EventType has tab completion). |
 | **Get-InforcerSupportedEventType** | Returns the canonical list of audit event types accepted by `Get-InforcerAuditEvent -EventType`. Drives the tab completer; cached after first call. |

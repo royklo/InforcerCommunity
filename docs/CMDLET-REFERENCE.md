@@ -4,7 +4,7 @@ This document describes each cmdlet with parameters, usage examples, and **examp
 
 > **Tip**: For detailed property definitions and API schemas, see the [API Reference](./API-REFERENCE.md).
 
-> **Logins**: every cmdlet works with both logins, except `New-InforcerUser`, `Set-InforcerUser`, `Set-InforcerGroup`, `Get-InforcerTdrThreat`, `Get-InforcerTdrIndicator`, `Get-InforcerTdrLog`, `Get-InforcerTdrAutoContainment` and `Set-InforcerTdrAutoContainment`, which need an API client because the beta API cannot create or change users and groups and has no threat detection and response endpoints. An API client (`Connect-Inforcer -ClientId -ClientSecret`) uses the v1 API; an API key (`-ApiKey`) uses the legacy beta API. Each cmdlet lists the beta API-key scopes and the v1 API client permissions it needs. The v1 permission mapping is unconfirmed (see [API client permissions](./API-REFERENCE.md#api-client-permissions-v1)). Tenant IDs: Microsoft tenant ID (GUID) or name on both logins; the numeric Client Tenant ID only with an API key. `-TenantId` has the aliases `ClientTenantId` and `MsTenantId`.
+> **Logins**: every cmdlet works with both logins, except `New-InforcerUser`, `Set-InforcerUser`, `Set-InforcerGroup`, `Get-InforcerPolicySnapshot`, `Get-InforcerSharePointSite`, `Get-InforcerTdrThreat`, `Get-InforcerTdrIndicator`, `Get-InforcerTdrLog`, `Get-InforcerTdrAutoContainment` and `Set-InforcerTdrAutoContainment`, which need an API client because the beta API cannot create or change users and groups and has no policy snapshot search, SharePoint or threat detection and response endpoints. An API client (`Connect-Inforcer -ClientId -ClientSecret`) uses the v1 API; an API key (`-ApiKey`) uses the legacy beta API. Each cmdlet lists the beta API-key scopes and the v1 API client permissions it needs. The v1 permission mapping is unconfirmed (see [API client permissions](./API-REFERENCE.md#api-client-permissions-v1)). Tenant IDs: Microsoft tenant ID (GUID) or name on both logins; the numeric Client Tenant ID only with an API key. `-TenantId` has the aliases `ClientTenantId` and `MsTenantId`.
 
 > **Note**: Default output shows key properties. Use `| Select-Object *` to see all properties including raw API fields.
 
@@ -22,6 +22,8 @@ Click a name for its parameters. Under each cmdlet, the endpoints, permissions, 
 | [Get-InforcerTenant](#get-inforcertenant) | Retrieves tenant information (optional filter by TenantId); `-IncludeSubscriptions` adds the tenant's licences with free seats (API client login only). |
 | [Get-InforcerBaseline](#get-inforcerbaseline) | Retrieves baseline groups and members. |
 | [Get-InforcerTenantPolicies](#get-inforcertenantpolicies) | Retrieves policies for a specified tenant. |
+| [Get-InforcerPolicySnapshot](#get-inforcerpolicysnapshot) | Searches policies across tenants by type, category, tag or baseline, with their tags and baselines (API client login only). |
+| [Get-InforcerSharePointSite](#get-inforcersharepointsite) | Lists a tenant's SharePoint sites and OneDrives with their sharing exceptions, links and guests (API client login only). |
 | [Get-InforcerAlignmentDetails](#get-inforceralignmentdetails) | Retrieves alignment scores (table or raw format). |
 | [Get-InforcerAuditEvent](#get-inforcerauditevent) | Retrieves audit events (optional EventType, date range; -EventType has tab completion). |
 | [Get-InforcerSupportedEventType](#get-inforcersupportedeventtype) | Returns the canonical list of audit event types accepted by `Get-InforcerAuditEvent -EventType`. Drives the tab completer; cached after first call. |
@@ -366,7 +368,7 @@ Use `| Select-Object *` to see all properties including `autoAddNewPolicies`, `i
 
 ## Get-InforcerTenantPolicies
 
-Retrieves policies for a specified tenant. TenantId accepts a Microsoft Tenant ID (GUID) or tenant name (also a numeric Client Tenant ID with an API key). With client credentials, policy types inforcer could not read are named in one warning.
+Retrieves policies for a specified tenant. TenantId accepts a Microsoft Tenant ID (GUID) or tenant name (also a numeric Client Tenant ID with an API key). With client credentials, policy types inforcer could not read are named in one warning. It reads the tenant's current policies from Microsoft; `Get-InforcerPolicySnapshot` (API client) reads inforcer's stored copy instead, faster and across tenants.
 
 **Pipeline:** piped tenants (for example `Get-InforcerTenant | Get-InforcerTenantPolicies`) are handled one by one; each result gets a `TenantId` property naming its tenant, and `-OutputType JsonObject` returns one JSON array for all of them. Calls without pipeline input are unchanged.
 
@@ -425,6 +427,139 @@ PolicyData     : {"displayName":"Block legacy auth","state":"enabled",...}
 ```
 
 The default view shows 8 key properties (`PolicyData` as compact JSON). Use `| Select-Object *` to see all properties including the policy `id`, the full `policyData` and raw API fields.
+
+</details>
+
+---
+
+## Get-InforcerPolicySnapshot
+
+Searches inforcer's latest snapshot of each policy across the tenants you pass, or every tenant the API client may read. Each snapshot holds the policy's name, type and category (`product`, `primaryGroup`, `secondaryGroup`, `platform`, `operatingSystem`), when inforcer last saw it change and last verified it, its own `tags`, the `baselineTags` it takes from its tenant's baselines and the `baselines` it belongs to. With `-IncludePolicyData` it also adds the policy's settings (the JSON inforcer captured, without assignments). Unlike `Get-InforcerTenantPolicies` with an API client, it returns Intune policies. It reads the copy inforcer stored at its last backup, not Microsoft, so it is faster than `Get-InforcerTenantPolicies` and searches across tenants, but a policy changed since then shows its earlier state; `lastVerifiedTimestamp` gives the age of each snapshot.
+
+Every filter is optional. Text filters match the whole value and ignore case; an unknown `-PolicyTypeName` is an error (`400`), an unknown category value returns nothing. Several values in one filter match any of them; different filters must all match. Piped tenants are searched in one request. Snapshots come grouped by tenant, in no particular order. Policies the API client may not read are left out without an error, so a missing product can be a permission gap. Needs a login with an API client; with an API key it stops with `RequiresApiClient`.
+
+<details>
+<summary>Endpoints, permissions and schemas</summary>
+
+**Endpoints called (beta)**: none (not available on the beta API).
+**Required API scope(s) (API key, beta)**: not available with an API key.
+**Endpoints on v1**: `POST /v1/policySnapshots/search` (every page), with `-IncludePolicyData` also `POST /v1/policySnapshots/policyData` per 25 snapshots (+ `GET /v1/tenants` for a tenant name, `GET /v1/baselines` for a baseline name)
+**Required API client permission(s) (v1)**: Tenants > Backup & Restore: View (sets the tenants searched); within each tenant Intune policies also need Tenants > Intune Assignments: View and every other product Tenants > Policies: View (named in the spec) + Tenants (only for a tenant name) + Baselines (only for a baseline name)
+
+**Response schema**: [PolicySnapshot](./API-REFERENCE.md#policysnapshot)
+
+</details>
+
+| Parameter | Type | Mandatory | Description |
+|-----------|------|-----------|-------------|
+| **Format** | String | No | `Raw` (default). |
+| **TenantId** | Object | No | Only snapshots of these tenants: Microsoft tenant ID (GUID) or tenant name. Leave it out to search every tenant; a `-TenantId` with only empty values is refused (`InvalidTenantId`), an empty value next to others is skipped, and an empty pipeline returns nothing. At most 1000 tenants per search, as the API allows; more is refused (`TooManyTenants`). Aliases: `ClientTenantId`, `MsTenantId`. Supports pipeline input by property name. |
+| **BaselineId** | String[] | No | Only policies in at least one of these baselines: baseline GUID or name (up to 100). Only a baseline tenant's policies belong to baselines; can trail a change to a baseline by up to a day. |
+| **Tag** | String[] | No | Only policies with at least one of these policy tags in their own tenant. |
+| **BaselineTag** | String[] | No | Only policies with at least one of these tags taken from their tenant's baselines. |
+| **PolicyTypeName** | String | No | Only this policy type, by inforcer's full name (`policyTypeName` in `Get-InforcerTenantPolicies`), such as `Conditional Access Policy`. An unknown name is an error. |
+| **Product** | String | No | Only this product, such as `Intune` or `Entra`. |
+| **PrimaryGroup** | String | No | Only this primary group, such as `Windows` or `Conditional Access`. |
+| **SecondaryGroup** | String | No | Only this secondary group, such as `Settings Catalog`. |
+| **Platform** | String | No | Only this platform. |
+| **OperatingSystem** | String | No | Only this operating system, such as `Windows 10` or `MacOS`. |
+| **IncludePolicyData** | Switch | No | Adds each policy's JSON as `policy` (as inforcer last captured it, without assignments), 25 snapshots per request. Snapshots without JSON are named in a warning. Collects all snapshots first. |
+| **MaxResults** | Int | No | Stop after this many snapshots. `0` = no limit (default). |
+| **OutputType** | String | No | `PowerShellObject` (default) or `JsonObject` (a JSON array, Depth 100; a failed search page writes its error and returns no JSON). |
+
+<details>
+<summary>Examples</summary>
+
+```powershell
+Get-InforcerPolicySnapshot -TenantId 'Contoso' -Product Intune
+Get-InforcerPolicySnapshot -PolicyTypeName 'Conditional Access Policy' | Group-Object msTenantId | Select-Object Name, Count
+Get-InforcerPolicySnapshot -BaselineId 'Contoso Baseline' -BaselineTag Pilot
+Get-InforcerPolicySnapshot -TenantId 'Contoso' -PolicyTypeName 'Conditional Access Policy' -IncludePolicyData | ForEach-Object { $_.policy.state }
+Get-InforcerPolicySnapshot -TenantId 'Contoso' -OutputType JsonObject | Set-Content snapshots.json
+```
+
+</details>
+
+<details>
+<summary>Example output</summary>
+
+```
+Name                  : Win - Experience - U - OneDrive
+PolicyTypeName        : Intune Configuration Policies
+Product               : Intune
+Category              : Windows / Settings Catalog
+OperatingSystem       : Windows 10
+MsTenantId            : 00000000-0000-0000-0000-000000000001
+Tags                  :
+BaselineTags          : Pilot
+Baselines             : Contoso Baseline
+LastChangedTimestamp  : 25/06/2026 23:17:31
+LastVerifiedTimestamp : 16/12/2026 07:20:09
+```
+
+`FriendlyName` shows only when set. `id`, `policyId`, `platform` and the full `tags`, `baselineTags` and `baselines` objects stay on the object (`| Select-Object *`).
+
+</details>
+
+---
+
+## Get-InforcerSharePointSite
+
+Lists a tenant's SharePoint sites (subsites among them) and OneDrives as inforcer last scanned them: title, URL, type, whether it is a subsite, hub site or connected to Teams, storage, whether it allows external sharing, and inforcer's counts of permission exceptions (items that break inheritance), sharing links, links anyone can use, guests and people with access. Counts and details are empty until inforcer has scanned the site. OneDrives are listed only when the API client holds the OneDrive view permission on the tenant; otherwise a warning says they were left out. A tenant that is not enrolled for SharePoint scans is not found; one whose first scan has not finished is a `409`. Needs a login with an API client; with an API key it stops with `RequiresApiClient`.
+
+<details>
+<summary>Endpoints, permissions and schemas</summary>
+
+**Endpoints called (beta)**: none (not available on the beta API).
+**Required API scope(s) (API key, beta)**: not available with an API key.
+**Endpoints on v1**: `GET /v1/tenants/{msTenantId}/sharePoint/sites` (every page) (+ `GET /v1/tenants` for a tenant name)
+**Required API client permission(s) (v1)**: not named in the spec *(unconfirmed)*; OneDrives also need `tenants:onedrive:view` + Tenants (only for a tenant name)
+
+**Response schema**: [SharePointSite](./API-REFERENCE.md#sharepointsite)
+
+</details>
+
+| Parameter | Type | Mandatory | Description |
+|-----------|------|-----------|-------------|
+| **Format** | String | No | `Raw` (default). |
+| **TenantId** | Object | Yes | Microsoft tenant ID (GUID) or tenant name. Aliases: `ClientTenantId`, `MsTenantId`. Supports pipeline input by property name; piped tenants are listed in turn and each site gets a `TenantId`. |
+| **Search** | String | No | Only sites whose title or URL contains this text (ignoring case, up to 256 characters). |
+| **SiteType** | String | No | `team`, `communication`, `other` or `onedrive`. Sites whose type is not read yet are left out. |
+| **MaxResults** | Int | No | Stop after this many sites per tenant. `0` = no limit (default). |
+| **OutputType** | String | No | `PowerShellObject` (default) or `JsonObject` (a JSON array, Depth 100). |
+
+<details>
+<summary>Examples</summary>
+
+```powershell
+Get-InforcerSharePointSite -TenantId 'Contoso'
+Get-InforcerSharePointSite -TenantId 'Contoso' | Where-Object anyoneLinkCount -gt 0 | Sort-Object anyoneLinkCount -Descending | Select-Object title, url, anyoneLinkCount
+Get-InforcerSharePointSite -TenantId 'Contoso' -SiteType team -Search finance
+Get-InforcerSharePointSite -TenantId 'Contoso' -OutputType JsonObject | Set-Content sites.json
+```
+
+</details>
+
+<details>
+<summary>Example output</summary>
+
+```
+Title                : Finance
+Url                  : https://contoso.sharepoint.com/sites/Finance
+SiteType             : team
+Subsite              : False
+TeamsConnected       : True
+ExternalSharing      : True
+ExceptionCount       : 14
+LinkCount            : 9
+AnyoneLinkCount      : 2
+GuestCount           : 3
+UsersWithAccessCount : 41
+StorageUsedGB        : 12.37
+LastScannedAt        : 16/12/2026 03:12:40
+```
+
+`StorageUsedGB` shows only when set (not for a subsite). `id`, `sharePointSiteId`, `hubSite`, `createdAt`, `lastActivityAt` and the quota stay on the object (`| Select-Object *`).
 
 </details>
 

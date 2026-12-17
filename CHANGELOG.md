@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 The format follows [Conventional Commits](https://www.conventionalcommits.org/) and [Semantic Versioning](https://semver.org/): a new feature or capability bumps MINOR, a bug fix or performance change that leaves the public surface alone bumps PATCH, and docs/tests/chore-only commits don't bump. While the module is pre-1.0 a breaking change also bumps MINOR and is called out under a **Breaking Changes** heading — 1.0.0 is reserved for the point the public surface is declared stable, after which breaking changes bump MAJOR. There is intentionally no `[Unreleased]` section — every entry is dated at ship time.
 
+## [1.4.0] - 2026-12-17
+
+### Features
+
+- **`Get-InforcerPolicySnapshot`** searches policies across tenants by type, product, category, policy tag, baseline tag or baseline, and shows each policy's tags and the baselines it belongs to. It reads inforcer's stored copy, so it is faster than `Get-InforcerTenantPolicies`, also returns Intune policies, and with `-IncludePolicyData` each policy's settings. Needs an API client (client credentials, v1) with the Backup & Restore permission; with an API key it stops with `RequiresApiClient`.
+- **`Get-InforcerSharePointSite`** lists a tenant's SharePoint sites and OneDrives as inforcer last scanned them: type, storage, external sharing, and counts of permission exceptions, sharing links (also those anyone can use), guests and people with access. Filter by text or site type. Needs an API client; OneDrives only with the OneDrive view permission, otherwise a warning says they were left out.
+
 ## [1.3.1] - 2026-12-16
 
 ### Bug Fixes

@@ -730,6 +730,69 @@
       </ListControl>
     </View>
 
+    <!-- SHAREPOINT SITE (Get-InforcerSharePointSite) -->
+    <View>
+      <Name>InforcerCommunity.SharePointSite.Default</Name>
+      <ViewSelectedBy>
+        <TypeName>InforcerCommunity.SharePointSite</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem><Label>Title</Label><PropertyName>title</PropertyName></ListItem>
+              <ListItem><Label>Url</Label><PropertyName>url</PropertyName></ListItem>
+              <ListItem><Label>SiteType</Label><PropertyName>siteType</PropertyName></ListItem>
+              <ListItem><Label>Subsite</Label><PropertyName>subsite</PropertyName></ListItem>
+              <ListItem><Label>TeamsConnected</Label><PropertyName>teamsConnected</PropertyName></ListItem>
+              <ListItem><Label>ExternalSharing</Label><PropertyName>externalSharing</PropertyName></ListItem>
+              <ListItem><Label>ExceptionCount</Label><PropertyName>exceptionCount</PropertyName></ListItem>
+              <ListItem><Label>LinkCount</Label><PropertyName>linkCount</PropertyName></ListItem>
+              <ListItem><Label>AnyoneLinkCount</Label><PropertyName>anyoneLinkCount</PropertyName></ListItem>
+              <ListItem><Label>GuestCount</Label><PropertyName>guestCount</PropertyName></ListItem>
+              <ListItem><Label>UsersWithAccessCount</Label><PropertyName>usersWithAccessCount</PropertyName></ListItem>
+              <ListItem>
+                <ItemSelectionCondition><ScriptBlock>$null -ne $_.storageUsedBytes</ScriptBlock></ItemSelectionCondition>
+                <Label>StorageUsedGB</Label><ScriptBlock>[math]::Round($_.storageUsedBytes / 1GB, 2)</ScriptBlock>
+              </ListItem>
+              <ListItem><Label>LastScannedAt</Label><PropertyName>lastScannedAt</PropertyName></ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+
+    <!-- POLICY SNAPSHOT (Get-InforcerPolicySnapshot) -->
+    <View>
+      <Name>InforcerCommunity.PolicySnapshot.Default</Name>
+      <ViewSelectedBy>
+        <TypeName>InforcerCommunity.PolicySnapshot</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem><Label>Name</Label><PropertyName>name</PropertyName></ListItem>
+              <ListItem>
+                <ItemSelectionCondition><ScriptBlock>$null -ne $_.friendlyName</ScriptBlock></ItemSelectionCondition>
+                <Label>FriendlyName</Label><PropertyName>friendlyName</PropertyName>
+              </ListItem>
+              <ListItem><Label>PolicyTypeName</Label><PropertyName>policyTypeName</PropertyName></ListItem>
+              <ListItem><Label>Product</Label><PropertyName>product</PropertyName></ListItem>
+              <ListItem><Label>Category</Label><ScriptBlock>(@($_.primaryGroup, $_.secondaryGroup) | Where-Object { $_ }) -join ' / '</ScriptBlock></ListItem>
+              <ListItem><Label>OperatingSystem</Label><PropertyName>operatingSystem</PropertyName></ListItem>
+              <ListItem><Label>MsTenantId</Label><PropertyName>msTenantId</PropertyName></ListItem>
+              <ListItem><Label>Tags</Label><ScriptBlock>@($_.tags | ForEach-Object { $_.name }) -join ', '</ScriptBlock></ListItem>
+              <ListItem><Label>BaselineTags</Label><ScriptBlock>@($_.baselineTags | ForEach-Object { $_.name } | Select-Object -Unique) -join ', '</ScriptBlock></ListItem>
+              <ListItem><Label>Baselines</Label><ScriptBlock>@($_.baselines | ForEach-Object { $_.name }) -join ', '</ScriptBlock></ListItem>
+              <ListItem><Label>LastChangedTimestamp</Label><PropertyName>lastChangedTimestamp</PropertyName></ListItem>
+              <ListItem><Label>LastVerifiedTimestamp</Label><PropertyName>lastVerifiedTimestamp</PropertyName></ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
+
     <!-- TDR THREAT (Get-InforcerTdrThreat) -->
     <View>
       <Name>InforcerCommunity.TdrThreat.Default</Name>

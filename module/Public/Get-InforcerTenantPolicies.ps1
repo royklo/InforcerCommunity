@@ -48,6 +48,8 @@ function EnrichPolicyObject {
     Gets all policies for the specified tenant. TenantId accepts a numeric ID (API-key login only), Microsoft tenant GUID, or tenant name.
     Works with both login types. With client credentials, policy types inforcer could not read are named
     in one warning (the API's failedPolicyTypes).
+    It reads the tenant's current policies from Microsoft. Get-InforcerPolicySnapshot (API client) reads
+    inforcer's stored copy instead: faster, and across tenants.
     Output is normalized to use PolicyName (from displayName or name) so properties are consistent across all rows.
 .PARAMETER Format
     Raw (default).

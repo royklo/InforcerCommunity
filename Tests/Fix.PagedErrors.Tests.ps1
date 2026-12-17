@@ -34,6 +34,8 @@ Describe 'Paged cmdlets pass an API error on to the caller' {
         @{ Name = 'Get-InforcerGroup -Filter'; Cmd = 'Get-InforcerGroup'; Splat = @{ TenantId = '00000000-0000-0000-0000-000000000001'; Filter = 'Sales*' } }
         @{ Name = 'Get-InforcerGroup -OutputType JsonObject'; Cmd = 'Get-InforcerGroup'; Splat = @{ TenantId = '00000000-0000-0000-0000-000000000001'; OutputType = 'JsonObject' } }
         @{ Name = 'Get-InforcerAuditEvent'; Splat = @{ MaxResults = 1 } }
+        @{ Name = 'Get-InforcerPolicySnapshot'; Splat = @{} }
+        @{ Name = 'Get-InforcerPolicySnapshot -OutputType JsonObject'; Cmd = 'Get-InforcerPolicySnapshot'; Splat = @{ OutputType = 'JsonObject' } }
     ) {
         $cmd = if ($Cmd) { $Cmd } else { $Name }
         $null = & $cmd @Splat -ErrorVariable e -ErrorAction SilentlyContinue

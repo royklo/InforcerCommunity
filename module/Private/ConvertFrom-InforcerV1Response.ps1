@@ -1,6 +1,6 @@
-$script:InforcerV1MetadataKeys = @('continuationToken', 'userCount', 'groupCount', 'memberCount', 'failedPolicyTypes')
+$script:InforcerV1MetadataKeys = @('continuationToken', 'userCount', 'groupCount', 'memberCount', 'failedPolicyTypes', 'lastScanAt', 'oneDrivesHidden')
 $script:InforcerV1CollectionKeys = @('tenants', 'policies', 'users', 'groups', 'members', 'roles', 'baselines', 'alignmentScores',
-    'assessments', 'reportRuns', 'outputs', 'reportTypes', 'auditEvents', 'eventTypes', 'threats', 'indicators')
+    'assessments', 'reportRuns', 'outputs', 'reportTypes', 'auditEvents', 'eventTypes', 'threats', 'indicators', 'policySnapshots', 'sites')
 
 # Rename: v1 name -> canonical (beta) name. Nested: v1 property name -> map applied to its value(s).
 # Flatten: v1 object property -> its child properties lifted onto the parent under canonical names.
@@ -169,7 +169,7 @@ function Get-InforcerV1CollectionName {
         Returns the name of the single collection property of a v1 list response, or $null for a single object (Private helper).
     .DESCRIPTION
         v1 list responses are an object with exactly one collection plus optional metadata keys
-        (continuationToken, userCount, groupCount, memberCount, failedPolicyTypes). Single-object
+        (continuationToken, userCount, groupCount, memberCount, failedPolicyTypes, lastScanAt, oneDrivesHidden). Single-object
         responses are returned bare and never count as a collection, even when they hold arrays.
     #>
     param($Response)

@@ -72,7 +72,8 @@ function Get-InforcerPolicySnapshot {
         Stop after this many snapshots. 0 = no limit (default).
 
     .PARAMETER OutputType
-        PowerShellObject (default) or JsonObject. JSON output is an array and uses Depth 100.
+        PowerShellObject (default) or JsonObject. JSON output is an array and uses Depth 100; a failed search page
+        writes its error and returns no JSON.
 
     .EXAMPLE
         Get-InforcerPolicySnapshot -TenantId 'Contoso' -Product Intune
@@ -222,7 +223,7 @@ function Get-InforcerPolicySnapshot {
         if ($BaselineId) {
             $baselineData = $null
             if (@($BaselineId | Where-Object { -not ($_ -as [guid]) }).Count) {
-                # Fresh, so a baseline made or renamed this session resolves; SilentlyContinue, so -ErrorAction Ignore cannot hide a failed list.
+                # -Refresh: a baseline renamed this session; SilentlyContinue: -ErrorAction Ignore must not hide a failed list.
                 $baselineData = @(Get-InforcerBaselineList -Refresh -ErrorAction SilentlyContinue -ErrorVariable listErr | ForEach-Object { $_ })
                 foreach ($problem in @($listErr)) { $PSCmdlet.WriteError($problem) }
                 if ($listErr) { return }

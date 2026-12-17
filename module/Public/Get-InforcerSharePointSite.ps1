@@ -136,7 +136,7 @@ function Get-InforcerSharePointSite {
         $sites = {
             Invoke-InforcerPagedRequest -Endpoint $endpoint -MaxResults $MaxResults -LastResponse ([ref]$last) -ErrorAction SilentlyContinue -ErrorVariable pageErr |
                 ForEach-Object {
-                    . $warnHidden  # before the first site, so `| Select-Object -First n` still warns
+                    if ($OutputType -ne 'JsonObject') { . $warnHidden }  # before the first site, so `| Select-Object -First n` still warns
                     if ($piped) { $_.PSObject.Properties.Add([System.Management.Automation.PSNoteProperty]::new('TenantId', $resolvedTenantId)) }
                     $_.PSObject.TypeNames.Insert(0, 'InforcerCommunity.SharePointSite')
                     $_

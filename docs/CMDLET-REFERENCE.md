@@ -465,7 +465,7 @@ Every filter is optional. Text filters match the whole value and ignore case; an
 | **OperatingSystem** | String | No | Only this operating system, such as `Windows 10` or `MacOS`. |
 | **IncludePolicyData** | Switch | No | Adds each policy's JSON as `policy` (as inforcer last captured it, without assignments), 25 snapshots per request. Snapshots without JSON are named in a warning. Collects all snapshots first. |
 | **MaxResults** | Int | No | Stop after this many snapshots. `0` = no limit (default). |
-| **OutputType** | String | No | `PowerShellObject` (default) or `JsonObject` (a JSON array, Depth 100). |
+| **OutputType** | String | No | `PowerShellObject` (default) or `JsonObject` (a JSON array, Depth 100; a failed search page writes its error and returns no JSON). |
 
 <details>
 <summary>Examples</summary>

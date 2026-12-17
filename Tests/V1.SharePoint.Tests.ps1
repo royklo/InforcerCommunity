@@ -93,6 +93,20 @@ Describe 'Get-InforcerSharePointSite' {
         @($w).Count | Should -Be 1
     }
 
+    It 'returns no JSON and no OneDrive warning when a later page fails' {
+        Set-SpSession; Set-SpRoute -OneDrivesHidden $true
+        Mock -ModuleName InforcerCommunity Invoke-InforcerHttpRequest {
+            if ($Request.Uri -match 'continuationToken=p2') {
+                return [pscustomobject]@{ StatusCode = 500; Body = ('{"title":"Server error","status":500}' | ConvertFrom-Json); Headers = @{} }
+            }
+            [pscustomobject]@{ StatusCode = 200; Body = ('{"sites":[{"id":"s1","title":"Finance","siteType":"team"}],"oneDrivesHidden":true,"continuationToken":"p2"}' | ConvertFrom-Json); Headers = @{} }
+        }
+        $json = Get-InforcerSharePointSite -TenantId $script:T1 -OutputType JsonObject -WarningVariable w -WarningAction SilentlyContinue -ErrorVariable e -ErrorAction SilentlyContinue
+        $json | Should -BeNullOrEmpty
+        $w | Should -BeNullOrEmpty
+        @($e | Where-Object { "$_" -match '500' }).Count | Should -Be 1
+    }
+
     It 'sends -SiteType in lowercase, as the API expects' {
         Set-SpSession; Set-SpRoute
         $null = Get-InforcerSharePointSite -TenantId $script:T1 -SiteType Team -MaxResults 1

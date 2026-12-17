@@ -366,7 +366,7 @@ v1: **400 calls per minute per partner**, shared by every client of the partner.
 
 ### `failedPolicyTypes`
 
-`GET /v1/tenants/{msTenantId}/policies` returns `{ "policies": [ ... ], "failedPolicyTypes": { ... } }`. A non-empty `failedPolicyTypes` means the result is partial (policy types that could not be read, with a reason); `Get-InforcerTenantPolicies` writes a warning for it.
+`GET /v1/tenants/{msTenantId}/policies` returns `{ "policies": [ ... ], "failedPolicyTypes": { ... } }`. A non-empty `failedPolicyTypes` means the result is partial (policy types that could not be read, with a reason); `Get-InforcerTenantPolicies` writes a warning for it. The route reads the tenant's current policies from Microsoft; `POST /v1/policySnapshots/search` reads inforcer's stored copy instead, faster and across tenants.
 
 The v1 result holds the same policies as beta, Intune and Defender settings-catalog (`policyTypeId` 10) included (inforcer fixed the earlier gap on 2026-11-05, ENG-6967). A type inforcer could not read is listed in `failedPolicyTypes` with its reason, for example `"Cloud PC User Settings": "Insufficient permissions in the tenant"` (also when the tenant has no Windows 365 licence); beta leaves such types out without saying so. Also on v1: policy `id` is the Microsoft policy ID (beta: the inforcer ID), so the module keys on `policyData.id` where it can, and `GET /v1/baselines` `items` are policy categories (beta: item references).
 
@@ -380,7 +380,7 @@ Every path in the v1 spec, its beta equivalent and the module cmdlet. The module
 | v1 path | Method | Beta equivalent | Cmdlet |
 |---------|--------|-----------------|--------|
 | `/v1/tenants` | GET | `/beta/tenants` | `Get-InforcerTenant` |
-| `/v2/tenants` | GET (`search` on name or DNS name, `pageSize` 1–200, `continuationToken`; sorted by name) | `/beta/tenants` | not used yet (v2 preview; the same tenant items as `/v1/tenants`, which returns every tenant in one answer) |
+| `/v2/tenants` | GET (`search` on name or DNS name, `pageSize` 1–200, `continuationToken`; sorted by name) | `/beta/tenants` | not used yet (v2 preview; unlike `/v1/tenants`, which returns every tenant in one answer, it also lists other clients' tenants the client sees through a Library subscription, marked `shared: true`, with their owner's `tags`; the baseline flag is `baseline` where v1 has `isBaseline`) |
 | `/v1/tenants/{msTenantId}` | GET | `/beta/tenants/{tenantId}` | `Get-InforcerTenant -TenantId` (the sanctioned use of this endpoint); also reached through it by Export and Compare |
 | `/v1/tenants/{msTenantId}/subscriptions` | GET (`{ "subscriptions": [...] }`, all in one response) | none (v1 only) | `Get-InforcerTenant -IncludeSubscriptions` |
 | `/v1/tenants/{msTenantId}/policies` | GET | `/beta/tenants/{tenantId}/policies` | `Get-InforcerTenantPolicies`, Export, Compare |
@@ -693,7 +693,7 @@ Body: [GroupMembersChange](#groupmemberschange).
 
 #### `POST /v1/policySnapshots/search`
 
-inforcer's latest snapshot of each current policy across `msTenantIds` or, without it, every tenant of the API client, a page at a time. Each snapshot holds the policy's metadata (name, type, category, timestamps), its own tags, the `baselineTags` it takes from the baselines its tenant is a member of, and the `baselines` it belongs to; not the policy's settings or assignments. Unlike `GET /v1/tenants/{msTenantId}/policies`, it returns Intune policies.
+inforcer's latest snapshot of each current policy across `msTenantIds` or, without it, every tenant of the API client, a page at a time. It reads the copy inforcer stored at its last backup, not Microsoft, so it is faster than `GET /v1/tenants/{msTenantId}/policies` and searches across tenants, but a policy changed since then shows its earlier state; `lastVerifiedTimestamp` gives the age of each snapshot. Each snapshot holds the policy's metadata (name, type, category, timestamps), its own tags, the `baselineTags` it takes from the baselines its tenant is a member of, and the `baselines` it belongs to; not the policy's settings or assignments. Unlike `GET /v1/tenants/{msTenantId}/policies`, it returns Intune policies.
 
 Every filter is optional; text filters match the whole value and ignore case (an unknown `policyTypeName` is a `400` "Unknown policy type", an unknown category value an empty page): `msTenantIds` (1–1000; an empty list is a `400`, leave it out for every tenant), `policyTypeName` (inforcer's type name, such as `Conditional Access Policy`), `product`, `primaryGroup`, `secondaryGroup`, `platform`, `operatingSystem`, `tags` and `baselineTags` (names, up to 32 characters each; any one matches) and `baselineIds` (up to 100; only a baseline tenant's policies belong to baselines). `pageSize` is 1–100 (default 100); a page holds fewer when it would pass about 90,000 characters of JSON or when policies the client may not read were left out, so page until `continuationToken` is `null`. Send the token with the same filters; it expires an hour after it was issued. Snapshots come grouped by tenant (tenants in no particular order) and by snapshot id within a tenant. `baselines` and `baselineIds` can trail a change to a baseline by up to a day. `Get-InforcerPolicySnapshot` sends it.
 

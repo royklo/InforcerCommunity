@@ -368,7 +368,7 @@ Use `| Select-Object *` to see all properties including `autoAddNewPolicies`, `i
 
 ## Get-InforcerTenantPolicies
 
-Retrieves policies for a specified tenant. TenantId accepts a Microsoft Tenant ID (GUID) or tenant name (also a numeric Client Tenant ID with an API key). With client credentials, policy types inforcer could not read are named in one warning.
+Retrieves policies for a specified tenant. TenantId accepts a Microsoft Tenant ID (GUID) or tenant name (also a numeric Client Tenant ID with an API key). With client credentials, policy types inforcer could not read are named in one warning. It reads the tenant's current policies from Microsoft; `Get-InforcerPolicySnapshot` (API client) reads inforcer's stored copy instead, faster and across tenants.
 
 **Pipeline:** piped tenants (for example `Get-InforcerTenant | Get-InforcerTenantPolicies`) are handled one by one; each result gets a `TenantId` property naming its tenant, and `-OutputType JsonObject` returns one JSON array for all of them. Calls without pipeline input are unchanged.
 
@@ -434,7 +434,7 @@ The default view shows 8 key properties (`PolicyData` as compact JSON). Use `| S
 
 ## Get-InforcerPolicySnapshot
 
-Searches inforcer's latest snapshot of each policy across the tenants you pass, or every tenant the API client may read. Each snapshot holds the policy's name, type and category (`product`, `primaryGroup`, `secondaryGroup`, `platform`, `operatingSystem`), when inforcer last saw it change and last verified it, its own `tags`, the `baselineTags` it takes from its tenant's baselines and the `baselines` it belongs to. With `-IncludePolicyData` it also adds the policy's settings (the JSON inforcer captured, without assignments). Unlike `Get-InforcerTenantPolicies` with an API client, it returns Intune policies.
+Searches inforcer's latest snapshot of each policy across the tenants you pass, or every tenant the API client may read. Each snapshot holds the policy's name, type and category (`product`, `primaryGroup`, `secondaryGroup`, `platform`, `operatingSystem`), when inforcer last saw it change and last verified it, its own `tags`, the `baselineTags` it takes from its tenant's baselines and the `baselines` it belongs to. With `-IncludePolicyData` it also adds the policy's settings (the JSON inforcer captured, without assignments). Unlike `Get-InforcerTenantPolicies` with an API client, it returns Intune policies. It reads the copy inforcer stored at its last backup, not Microsoft, so it is faster than `Get-InforcerTenantPolicies` and searches across tenants, but a policy changed since then shows its earlier state; `lastVerifiedTimestamp` gives the age of each snapshot.
 
 Every filter is optional. Text filters match the whole value and ignore case; an unknown `-PolicyTypeName` is an error (`400`), an unknown category value returns nothing. Several values in one filter match any of them; different filters must all match. Piped tenants are searched in one request. Snapshots come grouped by tenant, in no particular order. Policies the API client may not read are left out without an error, so a missing product can be a permission gap. Needs a login with an API client; with an API key it stops with `RequiresApiClient`.
 

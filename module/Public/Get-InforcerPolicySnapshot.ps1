@@ -12,7 +12,9 @@ function Get-InforcerPolicySnapshot {
         product, primaryGroup, secondaryGroup, platform, operatingSystem, lastChangedTimestamp,
         lastVerifiedTimestamp), its own tags, the baselineTags it takes from its tenant's baselines and the
         baselines it belongs to. With -IncludePolicyData also the policy's settings, without its assignments. Unlike Get-InforcerTenantPolicies on v1, the search
-        returns Intune policies.
+        returns Intune policies. It reads the copy inforcer stored at its last backup, not Microsoft, so it is
+        faster than Get-InforcerTenantPolicies and searches across tenants, but a policy changed since then
+        shows its earlier state; lastVerifiedTimestamp gives the age of each snapshot.
 
         Every filter is optional. Text filters match the whole value and ignore case; an unknown
         -PolicyTypeName is an error, an unknown category value returns nothing. Several values in one filter match any of

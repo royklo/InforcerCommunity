@@ -1805,7 +1805,7 @@ A policy snapshot, from `POST /v1/policySnapshots/search` (in `policySnapshots`)
 | secondaryGroup | string, nullable | The category's secondary group, such as `Settings Catalog`. |
 | platform | string, nullable | The category's platform. |
 | operatingSystem | string, nullable | The category's operating system, such as `Windows 10`. |
-| lastChangedTimestamp | string (date-time), nullable | When inforcer last saw the policy change. Can carry a UK offset (`+01:00`) rather than UTC. |
+| lastChangedTimestamp | string (date-time), nullable | When inforcer last saw the policy change. |
 | lastVerifiedTimestamp | string (date-time) | When inforcer last confirmed the snapshot matches the tenant. |
 | tags | object[] | The policy's own tags ([PolicyTag](#policytag)), ordered by name. |
 | baselineTags | object[] | Tags the policy takes from its tenant's baselines: `baselineId`, `name`, `description` (nullable), ordered by name. |

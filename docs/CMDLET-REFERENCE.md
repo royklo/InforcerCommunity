@@ -453,7 +453,7 @@ Every filter is optional. Text filters match the whole value and ignore case; an
 | Parameter | Type | Mandatory | Description |
 |-----------|------|-----------|-------------|
 | **Format** | String | No | `Raw` (default). |
-| **TenantId** | Object | No | Only snapshots of these tenants: Microsoft tenant ID (GUID) or tenant name. Leave it out to search every tenant; a `-TenantId` with only empty values is refused (`InvalidTenantId`), an empty value next to others is skipped, and an empty pipeline returns nothing. Aliases: `ClientTenantId`, `MsTenantId`. Supports pipeline input by property name. |
+| **TenantId** | Object | No | Only snapshots of these tenants: Microsoft tenant ID (GUID) or tenant name. Leave it out to search every tenant; a `-TenantId` with only empty values is refused (`InvalidTenantId`), an empty value next to others is skipped, and an empty pipeline returns nothing. At most 1000 tenants per search, as the API allows; more is refused (`TooManyTenants`). Aliases: `ClientTenantId`, `MsTenantId`. Supports pipeline input by property name. |
 | **BaselineId** | String[] | No | Only policies in at least one of these baselines: baseline GUID or name (up to 100). Only a baseline tenant's policies belong to baselines; can trail a change to a baseline by up to a day. |
 | **Tag** | String[] | No | Only policies with at least one of these policy tags in their own tenant. |
 | **BaselineTag** | String[] | No | Only policies with at least one of these tags taken from their tenant's baselines. |

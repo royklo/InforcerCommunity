@@ -32,6 +32,7 @@ function Get-InforcerPolicySnapshot {
         Only snapshots of these tenants: Microsoft tenant ID (GUID) or tenant name. Supports pipeline input;
         piped tenants are searched in one request. Leave it out to search every tenant; a -TenantId with only empty
         values is refused (InvalidTenantId), an empty value next to others is skipped, and an empty pipeline returns nothing.
+        At most 1000 tenants per search, as the API allows; more is refused (TooManyTenants).
 
     .PARAMETER BaselineId
         Only policies in at least one of these baselines: baseline GUID or name (up to 100). Only a baseline
@@ -210,11 +211,20 @@ function Get-InforcerPolicySnapshot {
         }
 
         $body = @{ pageSize = $(if ($MaxResults -gt 0 -and $MaxResults -lt 100) { $MaxResults } else { 100 }) }
-        if ($tenants.Count) { $body['msTenantIds'] = @($tenants | Select-Object -Unique) }
+        if ($tenants.Count) {
+            $ids = @($tenants | Select-Object -Unique)
+            if ($ids.Count -gt 1000) {
+                Write-Error -Message "A search takes at most 1000 tenants; this one has $($ids.Count). Search in batches, or leave -TenantId out to search every tenant." -ErrorId 'TooManyTenants' -Category LimitsExceeded
+                return
+            }
+            $body['msTenantIds'] = $ids
+        }
         if ($BaselineId) {
             $baselineData = $null
             if (@($BaselineId | Where-Object { -not ($_ -as [guid]) }).Count) {
-                $baselineData = @(Get-InforcerBaselineList -ErrorVariable listErr)
+                # Fresh, so a baseline made or renamed this session resolves; SilentlyContinue, so -ErrorAction Ignore cannot hide a failed list.
+                $baselineData = @(Get-InforcerBaselineList -Refresh -ErrorAction SilentlyContinue -ErrorVariable listErr | ForEach-Object { $_ })
+                foreach ($problem in @($listErr)) { $PSCmdlet.WriteError($problem) }
                 if ($listErr) { return }
             }
             try {
@@ -267,6 +277,7 @@ function Get-InforcerPolicySnapshot {
         if ($OutputType -eq 'JsonObject') {
             $json = ConvertTo-Json -InputObject @(. $snapshots) -Depth 100
             foreach ($problem in @($pageErr)) { $PSCmdlet.WriteError($problem) }
+            if ($pageErr) { return }
             return $json
         }
         . $snapshots

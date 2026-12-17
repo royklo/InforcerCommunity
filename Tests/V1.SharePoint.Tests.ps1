@@ -87,6 +87,18 @@ Describe 'Get-InforcerSharePointSite' {
         "$($w[0])" | Should -Match 'OneDrive'
     }
 
+    It 'warns about left-out OneDrives also when the pipeline stops after one site' {
+        Set-SpSession; Set-SpRoute -OneDrivesHidden $true
+        $null = Get-InforcerSharePointSite -TenantId $script:T1 -WarningVariable w -WarningAction SilentlyContinue | Select-Object -First 1
+        @($w).Count | Should -Be 1
+    }
+
+    It 'sends -SiteType in lowercase, as the API expects' {
+        Set-SpSession; Set-SpRoute
+        $null = Get-InforcerSharePointSite -TenantId $script:T1 -SiteType Team -MaxResults 1
+        $global:SpCalls[0].Uri | Should -BeLikeExactly '*siteType=team*'
+    }
+
     It 'adds TenantId to piped tenants and returns one JSON array' {
         Set-SpSession; Set-SpRoute
         $json = [pscustomobject]@{ MsTenantId = $script:T1 }, [pscustomobject]@{ MsTenantId = $script:T2 } | Get-InforcerSharePointSite -OutputType JsonObject

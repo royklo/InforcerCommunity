@@ -125,23 +125,26 @@ function Get-InforcerSharePointSite {
 
         $query = @("pageSize=$(if ($MaxResults -gt 0 -and $MaxResults -lt 200) { $MaxResults } else { 200 })")
         if ($Search) { $query += 'search=' + [System.Uri]::EscapeDataString($Search) }
-        if ($SiteType) { $query += "siteType=$SiteType" }
+        if ($SiteType) { $query += "siteType=$($SiteType.ToLowerInvariant())" }
         $endpoint = "/tenants/$resolvedTenantId/sharePoint/sites?" + ($query -join '&')
 
         # Errors of a command piped inside a function never reach the caller's -ErrorVariable: collect them and write them here.
         # The scriptblock streams each page, so `| Select-Object -First n` stops paging.
         $last = $null
         $pageErr = @()
+        $hiddenWarned = $false
         $sites = {
             Invoke-InforcerPagedRequest -Endpoint $endpoint -MaxResults $MaxResults -LastResponse ([ref]$last) -ErrorAction SilentlyContinue -ErrorVariable pageErr |
                 ForEach-Object {
+                    . $warnHidden  # before the first site, so `| Select-Object -First n` still warns
                     if ($piped) { $_.PSObject.Properties.Add([System.Management.Automation.PSNoteProperty]::new('TenantId', $resolvedTenantId)) }
                     $_.PSObject.TypeNames.Insert(0, 'InforcerCommunity.SharePointSite')
                     $_
                 }
         }
         $warnHidden = {
-            if (-not $pageErr -and $last -and $last.PSObject.Properties['oneDrivesHidden'] -and $last.oneDrivesHidden) {
+            if (-not $hiddenWarned -and -not $pageErr -and $last -and $last.PSObject.Properties['oneDrivesHidden'] -and $last.oneDrivesHidden) {
+                $hiddenWarned = $true
                 Write-Warning "OneDrives of tenant $resolvedTenantId are left out: the API client lacks tenants:onedrive:view on it."
             }
         }

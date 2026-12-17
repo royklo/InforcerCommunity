@@ -145,15 +145,56 @@ Describe 'Get-InforcerPolicySnapshot' {
         $global:SnapCalls.Count | Should -Be 1
     }
 
-    It 'reports a failed baseline list once, not as an unknown baseline' {
+    It 'resolves a baseline made after the session cached the list' {
+        Set-SnapSession; Set-SnapRoute
+        & (Get-Module InforcerCommunity) {
+            $script:InforcerBaselineListCache = @{ Session = $script:InforcerSession; Baselines = @([pscustomobject]@{ id = '00000000-0000-0000-0000-0000000000b9'; name = 'Old Baseline' }) }
+        }
+        $null = Get-InforcerPolicySnapshot -BaselineId 'Contoso Baseline' -MaxResults 1 -ErrorVariable e -ErrorAction SilentlyContinue
+        $e | Should -BeNullOrEmpty
+        ($global:SnapCalls[-1].Body | ConvertFrom-Json).baselineIds | Should -Be @($script:B1)
+    }
+
+    It 'stops with TooManyTenants above the API limit of 1000, before searching' {
+        Set-SnapSession; Set-SnapRoute
+        $ids = 1..1001 | ForEach-Object { '00000000-0000-0000-0000-{0:d12}' -f $_ }
+        $null = Get-InforcerPolicySnapshot -TenantId $ids -ErrorVariable e -ErrorAction SilentlyContinue
+        $e[0].FullyQualifiedErrorId | Should -Match '^TooManyTenants'
+        $global:SnapCalls.Count | Should -Be 0
+    }
+
+    It 'returns no JSON when the search fails on page <Page>' -ForEach @(
+        @{ Page = 1 }
+        @{ Page = 2 }
+    ) {
+        Set-SnapSession
+        $global:FailPage = $Page
+        Mock -ModuleName InforcerCommunity Invoke-InforcerHttpRequest {
+            $second = $Request.Body -and ($Request.Body | ConvertFrom-Json).continuationToken -eq 'p2'
+            if (($global:FailPage -eq 1) -or $second) {
+                return [pscustomobject]@{ StatusCode = 403; Body = ('{"title":"Forbidden","status":403}' | ConvertFrom-Json); Headers = @{} }
+            }
+            [pscustomobject]@{ StatusCode = 200; Body = ('{"policySnapshots":[' + $global:SnapJson + '],"continuationToken":"p2"}' | ConvertFrom-Json -Depth 100); Headers = @{} }
+        }
+        $json = Get-InforcerPolicySnapshot -OutputType JsonObject -ErrorVariable e -ErrorAction SilentlyContinue
+        $json | Should -BeNullOrEmpty
+        @($e | Where-Object { "$_" -match '403' }).Count | Should -Be 1
+        Remove-Variable -Name FailPage -Scope Global
+    }
+
+    It 'reports a failed baseline list once, not as an unknown baseline, also under -ErrorAction <Action>' -ForEach @(
+        @{ Action = 'SilentlyContinue' }
+        @{ Action = 'Ignore' }
+    ) {
         Set-SnapSession
         $global:SnapCalls = [System.Collections.Generic.List[object]]::new()
         Mock -ModuleName InforcerCommunity Invoke-InforcerHttpRequest {
             $global:SnapCalls.Add([pscustomobject]@{ Uri = [string]$Request.Uri })
             [pscustomobject]@{ StatusCode = 500; Body = ('{"title":"Server error","status":500}' | ConvertFrom-Json); Headers = @{} }
         }
-        $null = Get-InforcerPolicySnapshot -BaselineId 'Contoso Baseline' -ErrorVariable e -ErrorAction SilentlyContinue
+        $null = Get-InforcerPolicySnapshot -BaselineId 'Contoso Baseline' -ErrorVariable e -ErrorAction $Action
         @($global:SnapCalls | Where-Object Uri -Match '/baselines$').Count | Should -Be 1
+        if ($Action -eq 'SilentlyContinue') { @($e | Where-Object { "$_" -match '500' }).Count | Should -Be 1 }
         @($global:SnapCalls | Where-Object Uri -Match 'policySnapshots').Count | Should -Be 0
         @($e | Where-Object { $_.FullyQualifiedErrorId -like 'InvalidBaselineId*' }).Count | Should -Be 0
     }

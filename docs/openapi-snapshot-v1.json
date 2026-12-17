@@ -3472,6 +3472,175 @@
         ],
         "type": "object"
       },
+      "sharePointSite": {
+        "description": "A SharePoint site or OneDrive as inforcer last scanned it. The counts are null until inforcer has counted the site for the first time, and the details from the SharePoint admin centre are null until inforcer has read them",
+        "properties": {
+          "anyoneLinkCount": {
+            "description": "Of linkCount, the links anyone with the link can use",
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          },
+          "createdAt": {
+            "description": "When Microsoft created the site. Null until inforcer has read it",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "exceptionCount": {
+            "description": "The items whose permissions break inheritance",
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          },
+          "externalSharing": {
+            "description": "Whether the site collection allows sharing with people outside the organisation. A subsite has its site collection's. Null until inforcer has read it",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "guestCount": {
+            "description": "The guests who hold access to any of the site's items or library roots",
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          },
+          "hubSite": {
+            "description": "Whether the site is a SharePoint hub site. Null until inforcer has read the tenant's hub sites, and for a OneDrive",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The site's id in inforcer, which stays the same for as long as inforcer holds the site",
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastActivityAt": {
+            "description": "When the site collection was last active, as the SharePoint admin centre reports it. Null until inforcer has read it, when the admin centre reports none, and for a subsite",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "lastScannedAt": {
+            "description": "When inforcer last scanned the site, by listing its libraries, as the portal's Last scanned shows it. Null until it has",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "linkCount": {
+            "description": "The sharing links on the site's items and library roots. Until inforcer has counted them one by one, it counts one for each kind of link on an item instead",
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          },
+          "sharePointSiteId": {
+            "description": "The site's id in SharePoint, as Microsoft Graph gives it: its host name, site collection id and web id joined by commas, as Graph's sites endpoints take it",
+            "type": "string"
+          },
+          "siteType": {
+            "description": "The kind of site, from its template: team for a Microsoft 365 group's site, a team site or a Teams channel's site, communication for a communication site, onedrive for a user's OneDrive, and other for any other template. A subsite has its site collection's type. Null until inforcer has read the site's template, except for a OneDrive, which is known from the start",
+            "nullable": true,
+            "type": "string",
+            "x-extensible-enum": [
+              "team",
+              "communication",
+              "other",
+              "onedrive"
+            ]
+          },
+          "storageQuotaBytes": {
+            "description": "The storage the site collection may use, in bytes. Null until inforcer has read it, and for a subsite",
+            "format": "int64",
+            "nullable": true,
+            "type": "integer"
+          },
+          "storageUsedBytes": {
+            "description": "The storage the site collection uses, in bytes. Null until inforcer has read it, and for a subsite",
+            "format": "int64",
+            "nullable": true,
+            "type": "integer"
+          },
+          "subsite": {
+            "description": "Whether the site is a subsite of a site collection rather than its root site. A subsite's storage, quota and last activity are its site collection's, so they are null here",
+            "type": "boolean"
+          },
+          "teamsConnected": {
+            "description": "Whether the site's Microsoft 365 group is a team in Microsoft Teams. Null until inforcer has read the tenant's teams",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "title": {
+            "description": "The site's title",
+            "nullable": true,
+            "type": "string"
+          },
+          "url": {
+            "description": "The site's URL",
+            "type": "string"
+          },
+          "usersWithAccessCount": {
+            "description": "The people, members and guests, who can reach anything in the site, counted once each",
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "sharePointSiteId",
+          "url",
+          "title",
+          "siteType",
+          "subsite",
+          "hubSite",
+          "teamsConnected",
+          "createdAt",
+          "lastActivityAt",
+          "storageUsedBytes",
+          "storageQuotaBytes",
+          "externalSharing",
+          "exceptionCount",
+          "linkCount",
+          "anyoneLinkCount",
+          "guestCount",
+          "usersWithAccessCount",
+          "lastScannedAt"
+        ],
+        "type": "object"
+      },
+      "sharePointSiteList": {
+        "description": "A page of a tenant's SharePoint sites, with a continuationToken for the next page",
+        "properties": {
+          "continuationToken": {
+            "description": "The token to fetch the next page, or null when this is the last page",
+            "nullable": true,
+            "type": "string"
+          },
+          "lastScanAt": {
+            "description": "When inforcer last brought the whole tenant up to date, by a scan of any kind, as the portal's Last scanned shows it. A scan runs in stages, from listing sites and libraries to reading permissions, sharing links and who has access, and each stage has completed a pass since. Null until every stage has completed one",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "oneDrivesHidden": {
+            "description": "Whether the tenant's OneDrives are left out because the caller does not hold tenants:onedrive:view on the tenant",
+            "type": "boolean"
+          },
+          "sites": {
+            "description": "The sites on this page",
+            "items": {
+              "$ref": "#/components/schemas/sharePointSite"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "sites",
+          "lastScanAt",
+          "oneDrivesHidden",
+          "continuationToken"
+        ],
+        "type": "object"
+      },
       "similarPolicy": {
         "description": "A tenant policy of the same type that closely matches a baseline policy the tenant does not have",
         "properties": {
@@ -7855,6 +8024,100 @@
         ]
       }
     },
+    "/v1/tenants/{msTenantId}/sharePoint/sites": {
+      "get": {
+        "description": "Lists a tenant's SharePoint sites, subsites among them, as inforcer last scanned them, a page at a time in no particular but stable order, each with counts of its permission exceptions, sharing links and guests. The tenant's OneDrives are listed too when the caller holds tenants:onedrive:view on the tenant, and left out otherwise, which oneDrivesHidden says. A tenant that is not enrolled for SharePoint scans, or whose enrolment is disabled, is not found. An enrolled tenant whose first full scan has not finished is a 409 whose problem type is urn:inforcer:problem:sharepoint-tenant-not-scanned.",
+        "operationId": "listTenantSharePointSites",
+        "parameters": [
+          {
+            "description": "The tenant's Microsoft Entra tenant id",
+            "in": "path",
+            "name": "msTenantId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/msTenantId"
+            }
+          },
+          {
+            "description": "Only sites whose title or URL contains this text, ignoring case. At most 256 characters",
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only sites of this type, as siteType gives it. A site whose type is not read yet is left out. onedrive lists nothing for a caller that does not hold tenants:onedrive:view on the tenant",
+            "in": "query",
+            "name": "siteType",
+            "schema": {
+              "enum": [
+                "team",
+                "communication",
+                "other",
+                "onedrive"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "The most sites to return in one page",
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "default": 100,
+              "format": "int32",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The token from the previous page, to fetch the next one. Pass the same search and siteType with it",
+            "in": "query",
+            "name": "continuationToken",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/sharePointSiteList"
+                }
+              }
+            },
+            "description": "A page of up to pageSize (default 100, at most 200) of the tenant's SharePoint sites"
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          }
+        },
+        "summary": "List tenant SharePoint sites",
+        "tags": [
+          "SharePoint"
+        ]
+      }
+    },
     "/v1/tenants/{msTenantId}/subscriptions": {
       "get": {
         "description": "Lists the Microsoft products a tenant subscribes to, one entry per SKU, with its free seats. Pass a skuId to `assignTenantUserLicenses` to give a user that licence.",
@@ -10982,6 +11245,10 @@
     {
       "description": "The activity log of an API client's client",
       "name": "Audit events"
+    },
+    {
+      "description": "A tenant's SharePoint sites and OneDrives, as inforcer last scanned them",
+      "name": "SharePoint"
     },
     {
       "description": "Threat detection and response",

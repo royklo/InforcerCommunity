@@ -217,7 +217,7 @@ The permission names below are the ones the portal shows (feature and grant). **
 
 | Area / feature | Grant | v1 routes | Status |
 |----------------|-------|-----------|--------|
-| Tenants / Tenants | Read: View | `/v1/tenants`, `/v1/tenants/{msTenantId}`, `/v1/tenants/{msTenantId}/subscriptions` | unconfirmed |
+| Tenants / Tenants | Read: View | `/v1/tenants`, `/v1/tenants/{msTenantId}`, `/v1/tenants/{msTenantId}/subscriptions`, `/v2/tenants` | unconfirmed |
 | Tenants / Policies | Read: View | `/v1/tenants/{msTenantId}/policies` | unconfirmed |
 | Tenants / SharePoint (name unconfirmed) | Read: View | `/v1/tenants/{msTenantId}/sharePoint/sites` (OneDrives also need `tenants:onedrive:view`) | not named in the spec |
 | Tenants / Backup & Restore | Read: View | `POST /v1/policySnapshots/search`, `POST /v1/policySnapshots/policyData` (sets the tenants searched; within each tenant Intune policies also need **Tenants > Intune Assignments: View** and every other product **Tenants > Policies: View**) | named in the spec |
@@ -441,7 +441,13 @@ Every path in the v1 spec, its beta equivalent and the module cmdlet. The module
 | `/v1/auditEvents/types` | GET (`{ "eventTypes": [ { "name" } ] }`) | `/beta/auditEvents/eventTypes` | `Get-InforcerSupportedEventType` |
 | `/v1/auditEvents/search` | POST (`user`, `eventTypes`, `dateFrom`, `dateTo` in whole seconds, `pageSize`, `continuationToken`) | `/beta/auditEvents/search` | `Get-InforcerAuditEvent` |
 
-That is 58 paths and 69 operations (`/v1/reports/runs` has GET and POST, `/v1/tenants/{msTenantId}/users` GET and POST, `/v1/tenants/{msTenantId}/users/{userId}` GET and PATCH, `/v1/tenants/{msTenantId}/groups/{groupId}/members` GET and POST, `/v1/tenants/{msTenantId}/tdr/autoContainment` GET and PATCH, and the mailbox's `autoReply`, `forwarding`, `permissions`, `calendarAccess`, `mailGroups` and `inboxRules` two methods each). Path parameters are `msTenantId` (Microsoft tenant GUID), `userId` (Entra object ID), `methodId` (an authentication method's `id`; not always a GUID), `actionId` (a mailbox action's id), `permission` (`fullAccess`, `sendAs` or `sendOnBehalf`), `trusteeId` (the Entra object ID of the user holding a mailbox permission or calendar access), `address` (an email address), `ruleId` (an inbox rule's id, digits), `offboardingId`, `groupId`, `threatId` (uuid), `indicatorId` (opaque, up to 4096 characters; escape it in the path), `assessmentId`, `reportRunId` and `outputId`. Report runs are triggered with `{ "reports": [ { "type", "outputFormat", "collate", "parameters" } ], "msTenantIds": [ ... ] }` (beta: `tenants.includeTenants` with numeric IDs).
+One route also has a v2, which stands beside v1 and does not replace it:
+
+| v2 path | Method | v1 route | Cmdlet |
+|---------|--------|----------|--------|
+| `/v2/tenants` | GET (`search`, `pageSize`, `continuationToken`) | `/v1/tenants` | not used yet (v2): see [GET /v2/tenants](#get-v2tenants) |
+
+The v1 table is 58 paths and 69 operations (`/v1/reports/runs` has GET and POST, `/v1/tenants/{msTenantId}/users` GET and POST, `/v1/tenants/{msTenantId}/users/{userId}` GET and PATCH, `/v1/tenants/{msTenantId}/groups/{groupId}/members` GET and POST, `/v1/tenants/{msTenantId}/tdr/autoContainment` GET and PATCH, and the mailbox's `autoReply`, `forwarding`, `permissions`, `calendarAccess`, `mailGroups` and `inboxRules` two methods each). Path parameters are `msTenantId` (Microsoft tenant GUID), `userId` (Entra object ID), `methodId` (an authentication method's `id`; not always a GUID), `actionId` (a mailbox action's id), `permission` (`fullAccess`, `sendAs` or `sendOnBehalf`), `trusteeId` (the Entra object ID of the user holding a mailbox permission or calendar access), `address` (an email address), `ruleId` (an inbox rule's id, digits), `offboardingId`, `groupId`, `threatId` (uuid), `indicatorId` (opaque, up to 4096 characters; escape it in the path), `assessmentId`, `reportRunId` and `outputId`. Report runs are triggered with `{ "reports": [ { "type", "outputFormat", "collate", "parameters" } ], "msTenantIds": [ ... ] }` (beta: `tenants.includeTenants` with numeric IDs).
 
 </details>
 
@@ -929,6 +935,24 @@ Retrieves a specific tenant by ID.
 > **Implementation Note**: On beta the module uses `GET /beta/tenants` with client-side filtering for consistency and deduplication. On v1 the list holds the same fields; `-TenantId` calls `GET /v1/tenants/{msTenantId}`, which adds `authenticationMode`.
 
 </details>
+
+---
+
+#### GET /v2/tenants
+
+The tenants in the API client's scope, sorted by name, a page at a time. The spec is public at `https://api-{region}.inforcer.com/v2/openapi.json`. Differences from `GET /v1/tenants`:
+
+- **Paged:** `pageSize` 1-200 (default 25) and `continuationToken`; send the same `search` with the token. v1 returns every tenant in one response.
+- **`search`** matches the name or DNS name, ignoring case, up to 200 characters.
+- **Shared tenants are listed.** Tenants of other clients that you can see through a Library subscription have `shared: true`; v1 leaves them out. `GET /v1/tenants/{msTenantId}` and the policy snapshot search accept a shared tenant, but its policies, users, groups, directory roles, Secure Score and SharePoint sites answer `404`.
+- **`isBaseline` is called `baseline`.** The other fields are the same. `tags` are the tags of the client that owns the tenant.
+
+**Cmdlet**: not used yet. `Get-InforcerTenant` reads `GET /v1/tenants`, so tenants piped from it are ones the other cmdlets can read.
+
+**Required API scope(s)**: not available with an API key (beta).
+**Required API client permission(s)**: Tenants *(unconfirmed)*
+
+**Response**: `200` with `tenants` and `continuationToken` (`null` on the last page). Errors: `400`, `401`, `403`, `429`.
 
 ---
 

@@ -18,6 +18,7 @@ module/
 │   ├── Get-InforcerTenant.ps1
 │   ├── Get-InforcerBaseline.ps1
 │   ├── Get-InforcerTenantPolicies.ps1
+│   ├── Get-InforcerBaselinePolicies.ps1
 │   ├── Get-InforcerPolicySnapshot.ps1
 │   ├── Get-InforcerSharePointSite.ps1
 │   ├── Get-InforcerAlignmentDetails.ps1

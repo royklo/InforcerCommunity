@@ -5,7 +5,7 @@ function Resolve-InforcerGraphEnrichment {
     .DESCRIPTION
         Connects to Graph for the tenant's Azure AD (Connect-InforcerGraph may reuse a matching
         context) and builds fresh maps for this tenant only:
-          GroupNameMap  assignment groups (and, with -ConditionalAccess, CA include/exclude groups),
+          GroupNameMap  assignment groups (and, with -ConditionalAccess, CA users and groups),
                         via directoryObjects/getByIds (up to 1000 ids per call)
           FilterMap     assignment filters
           ScopeTagMap   Intune scope tags
@@ -88,6 +88,8 @@ function Resolve-InforcerGraphEnrichment {
         $conditions = $policy.policyData.conditions
         if ($null -eq $conditions) { continue }
         if ($conditions.users) {
+            & $addIds $objectIds $conditions.users.includeUsers
+            & $addIds $objectIds $conditions.users.excludeUsers
             & $addIds $objectIds $conditions.users.includeGroups
             & $addIds $objectIds $conditions.users.excludeGroups
             & $addIds $roleIds $conditions.users.includeRoles
@@ -189,7 +191,7 @@ function Resolve-InforcerGraphEnrichment {
                 '00000015-0000-0000-c000-000000000000' = 'Microsoft Dynamics ERP'
                 '01cb2876-7ebd-4aa4-9cc9-d28bd4d359a9' = 'Device Registration Service'
                 'd4ebce55-015a-49b5-a083-c84d1797ae8c' = 'Microsoft Intune Enrollment'
-                'fc780465-2017-40d4-a0c5-307022471b92' = 'Windows Sign In'
+                'fc780465-2017-40d4-a0c5-307022471b92' = 'Microsoft Defender for Endpoint'
                 '04b07795-8ddb-461a-bbee-02f9e1bf7b46' = 'Microsoft Azure CLI'
                 '1950a258-227b-4e31-a9cf-717495945fc2' = 'Microsoft Azure PowerShell'
                 'fb78d390-0c51-40cd-8e17-fdbfab77341b' = 'Microsoft Exchange REST API'

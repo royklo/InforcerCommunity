@@ -138,7 +138,7 @@ function Get-InforcerFriendlySettingName {
             # Split on underscores, then camelCase to spaces
             $s = $s -replace '_', ' '
             $s = $s -creplace '([a-z])([A-Z])', '$1 $2'
-            $s = (Get-Culture).TextInfo.ToTitleCase($s.ToLower())
+            $s = [cultureinfo]::InvariantCulture.TextInfo.ToTitleCase($s.ToLowerInvariant())
             [void]$parts.Add($s)
         }
     }

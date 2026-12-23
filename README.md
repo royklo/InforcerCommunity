@@ -168,7 +168,7 @@ A call Graph refuses leaves those IDs as they are, with a warning that names the
 
 ## Personal data
 
-Some output contains personal data (names, UPNs, email addresses, IP addresses, sign-in details): user details (`Get-InforcerUser -UserId`, including the phone numbers and email addresses in `-IncludeAuthenticationMethods` and the mailbox details in `-IncludeMailbox`), audit events, threats, threat indicators and the sign-in and audit log events of `Get-InforcerTdrLog`, report outputs, and the files written by `Export-InforcerTenantDocumentation`, `Compare-InforcerEnvironments`, `Invoke-InforcerAssessment`, `Invoke-InforcerReport` and `Save-InforcerReportOutput`. The module caches no user or audit data. It writes files only where you ask: to `-OutputPath`, or for `Invoke-InforcerReport` and `Save-InforcerReportOutput` to the current directory when `-OutputPath` is omitted (`-NoSave` writes nothing). Handle those files as personal data: keep them access-controlled and delete them when no longer needed.
+Some output contains personal data (names, UPNs, email addresses, IP addresses, sign-in details): user details (`Get-InforcerUser -UserId`, including the phone numbers and email addresses in `-IncludeAuthenticationMethods` and the mailbox details in `-IncludeMailbox`), audit events, threats, threat indicators and the sign-in and audit log events of `Get-InforcerTdrLog`, report outputs, and the files written by `Get-InforcerBaselinePolicies`, `Export-InforcerTenantDocumentation`, `Compare-InforcerEnvironments`, `Invoke-InforcerAssessment`, `Invoke-InforcerReport` and `Save-InforcerReportOutput`. The module caches no user or audit data. It writes files only where you ask: to `-OutputPath` or `-AgentFile`, or for `Invoke-InforcerReport` and `Save-InforcerReportOutput` to the current directory when `-OutputPath` is omitted (`-NoSave` writes nothing). Handle those files as personal data: keep them access-controlled and delete them when no longer needed.
 
 ## Cmdlets
 
@@ -182,6 +182,7 @@ Some output contains personal data (names, UPNs, email addresses, IP addresses, 
 | **Get-InforcerBaseline**       | Retrieves baseline groups and members.                      |
 | **Get-InforcerTenantPolicies** | Retrieves policies for a specified tenant.                  |
 | **Get-InforcerSharePointSite** | Lists a tenant's SharePoint sites and OneDrives with their sharing exceptions, links and guests (API client login only). |
+| **Get-InforcerBaselinePolicies** | Gets every policy in your own or a shared baseline with its settings, and can save them as a backup (API client login only). |
 | **Get-InforcerPolicySnapshot** | Searches policies across tenants by type, category, tag or baseline (API client login only). |
 | **Get-InforcerAlignmentDetails** | Retrieves alignment scores (table or raw format).           |
 | **Get-InforcerAuditEvent**     | Retrieves audit events (optional EventType, date range; -EventType has tab completion). |
@@ -199,7 +200,7 @@ Some output contains personal data (names, UPNs, email addresses, IP addresses, 
 | **Set-InforcerTdrAutoContainment** | Turns auto-containment on or off and changes what it may do; asks for confirmation (API client login only). |
 | **Get-InforcerSecureScore**    | Retrieves the current and 90-day historic Microsoft Secure Score for a tenant, including per-category scores and actionable control profiles. |
 | **Export-InforcerTenantDocumentation** | Generates comprehensive tenant documentation in HTML, Markdown, or Excel format. Pass `-OutputPath` to write files; without it the DocModel is returned and nothing is written. |
-| **Compare-InforcerEnvironments** | Compares two tenants' Intune configuration and generates an interactive HTML comparison report. Pass `-OutputPath` to write the file; without it the comparison model is returned and nothing is written. Supports baseline-scoped comparison via `-SourceBaselineId` / `-DestinationBaselineId` with automatic baseline owner resolution. |
+| **Compare-InforcerEnvironments** | Compares what the policies of two tenants, baselines or baseline backups configure, setting by setting for every product, and writes an HTML page with every difference. Pass `-OutputPath` to write the page and `-AgentFile` for the same comparison as JSON; without them the comparison is returned and nothing is written. Supports baseline-scoped comparison via `-SourceBaselineId` / `-DestinationBaselineId`. |
 | **Get-InforcerAssessment**     | Lists available assessments (CIS, Essential Eight, etc.). |
 | **Invoke-InforcerAssessment**  | Runs an assessment against one or more tenants. Supports HTML/CSV export. |
 | **Get-InforcerReportType**     | Lists the report catalog from the Reports API. Cached after first call; supports `-Key`, `-Tag`, and `-OutputFormat` filters. |

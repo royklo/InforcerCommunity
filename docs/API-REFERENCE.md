@@ -182,6 +182,7 @@ Built mechanically by tracing each public cmdlet through the module (including t
 | `Set-InforcerUser` | none: the beta API cannot update users, reset passwords or revoke sessions (the cmdlet needs an API client) | not available with an API key |
 | `Get-InforcerGroup` | `GET /beta/tenants/{tenantId}/groups[/...] ` + `GET /beta/tenants` *(GUID/name lookup)* | `Tenants.Groups.Read` + `Tenants.Read`† |
 | `Set-InforcerGroup` | none: the beta API cannot change groups (the cmdlet needs an API client) | not available with an API key |
+| `Get-InforcerBaselinePolicies` | none: the beta API has no policy snapshot search (the cmdlet needs an API client) | not available with an API key |
 | `Get-InforcerPolicySnapshot` | none: the beta API has no policy snapshot search (the cmdlet needs an API client) | not available with an API key |
 | `Get-InforcerSharePointSite` | none: the beta API has no SharePoint endpoints (the cmdlet needs an API client) | not available with an API key |
 | `Get-InforcerTdrThreat`, `Get-InforcerTdrIndicator`, `Get-InforcerTdrLog`, `Get-InforcerTdrAutoContainment`, `Set-InforcerTdrAutoContainment` | none: the beta API has no threat detection and response endpoints (the cmdlets need an API client) | not available with an API key |
@@ -261,6 +262,7 @@ The permission names below are the ones the portal shows (feature and grant). **
 | `Get-InforcerGroup` | `GET /v1/tenants/{msTenantId}/groups[/{groupId}]`, `.../groups/{groupId}/members` (with `-Group`) | User & Group Management, Tenants† |
 | `Set-InforcerGroup` | `POST /v1/tenants/{msTenantId}/groups/{groupId}/members`; `GET .../groups` only to resolve a group name | User & Group Management (write), Tenants† |
 | `Get-InforcerSharePointSite` | `GET /v1/tenants/{msTenantId}/sharePoint/sites` (every page, per tenant) | SharePoint *(not named in the spec)*, OneDrive view (`tenants:onedrive:view`) for OneDrives, Tenants† |
+| `Get-InforcerBaselinePolicies` | `POST /v1/policySnapshots/search` (every page), `POST /v1/policySnapshots/policyData` per 25 snapshots; `GET /v1/baselines` only to resolve a baseline name | Backup & Restore, plus Intune Assignments (Intune policies) and Policies (other products), Baselines (names only) *(unconfirmed)* |
 | `Get-InforcerPolicySnapshot` | `POST /v1/policySnapshots/search` (every page); with `-IncludePolicyData` also `POST /v1/policySnapshots/policyData` per 25 snapshots; `GET /v1/baselines` only to resolve a baseline name | Backup & Restore, plus Intune Assignments (Intune policies) and Policies (other products), Tenants†, Baselines (names only) |
 | `Get-InforcerTdrThreat` | `POST /v1/tdr/threats/search` (every page); `GET /v1/tdr/threats/{threatId}` with `-ThreatId` | Threats: incidents (`tdr:incidents:view`), Tenants† |
 | `Get-InforcerTdrIndicator` | `POST /v1/tdr/indicators/search` (every page); `GET /v1/tdr/indicators/{indicatorId}` with `-IndicatorId` | Threats: indicators (`tdr:indicators:view`), Tenants† |
@@ -272,7 +274,7 @@ The permission names below are the ones the portal shows (feature and grant). **
 | `Get-InforcerAssessment` | `GET /v1/assessments` | Tenant Assessment |
 | `Invoke-InforcerAssessment` | `GET /v1/tenants`, `GET /v1/assessments`, `POST /v1/tenants/{msTenantId}/assessments/{assessmentId}/runs` | Tenants + Tenant Assessment |
 | `Export-InforcerTenantDocumentation` | `GET /v1/tenants/{msTenantId}` (+ `GET /v1/tenants` for a tenant name), `GET /v1/baselines`, `GET /v1/tenants/{msTenantId}/policies` (+ `alignmentDetails` with `-Baseline`) | Tenants + Baselines + Policies (+ Align) |
-| `Compare-InforcerEnvironments` | same as Export, per side; both sides are fetched at the same time | Tenants + Baselines + Policies (+ Align) |
+| `Compare-InforcerEnvironments` | same as Export, per side; both sides are fetched at the same time. With a baseline or backup on a side: `POST /v1/policySnapshots/search` and `POST /v1/policySnapshots/policyData` instead of the policies route | Tenants + Baselines + Policies (+ Align); with a baseline or backup also Backup & Restore and Intune Assignments *(unconfirmed)* |
 | `Get-InforcerReportType` | `GET /v1/reports/types` | Reports |
 | `Invoke-InforcerReport` | `POST /v1/reports/runs`, `GET /v1/reports/runs/{reportRunId}/outputs[/{outputId}]`, `GET /v1/tenants`† | Reports, Tenants† |
 | `Get-InforcerReportRun` | `GET /v1/reports/runs`, `GET /v1/reports/runs/{reportRunId}/outputs` | Reports |
@@ -421,8 +423,8 @@ Every path in the v1 spec, its beta equivalent and the module cmdlet. The module
 | `/v1/tenants/{msTenantId}/groups/{groupId}/members` | GET (`continuationToken`) | none (v1 only) | `Get-InforcerGroup -Group` (attached as members) |
 | `/v1/tenants/{msTenantId}/groups/{groupId}/members` | POST (204) | none (v1 only) | `Set-InforcerGroup` |
 | `/v1/tenants/{msTenantId}/sharePoint/sites` | GET (`search`, `siteType`, `pageSize` 1–200, `continuationToken`) | none (v1 only) | `Get-InforcerSharePointSite` |
-| `/v1/policySnapshots/policyData` | POST (`ids`, 1–25 snapshot ids) | none (v1 only) | `Get-InforcerPolicySnapshot -IncludePolicyData` |
-| `/v1/policySnapshots/search` | POST (`msTenantIds`, `policyTypeName`, `product`, `primaryGroup`, `secondaryGroup`, `platform`, `operatingSystem`, `tags`, `baselineTags`, `baselineIds`, `pageSize`, `continuationToken`) | none (v1 only) | `Get-InforcerPolicySnapshot` |
+| `/v1/policySnapshots/policyData` | POST (`ids`, 1–25 snapshot ids) | none (v1 only) | `Get-InforcerPolicySnapshot -IncludePolicyData`, `Get-InforcerBaselinePolicies`, `Compare-InforcerEnvironments` (baselines) |
+| `/v1/policySnapshots/search` | POST (`msTenantIds`, `policyTypeName`, `product`, `primaryGroup`, `secondaryGroup`, `platform`, `operatingSystem`, `tags`, `baselineTags`, `baselineIds`, `pageSize`, `continuationToken`) | none (v1 only) | `Get-InforcerPolicySnapshot`, `Get-InforcerBaselinePolicies`, `Compare-InforcerEnvironments` (baselines) |
 | `/v1/tdr/threats/search` | POST (`msTenantIds`, `statuses`, `severities`, `verdicts`, `dateFrom`, `dateTo`, `pageSize`, `continuationToken`) | none (v1 only) | `Get-InforcerTdrThreat` |
 | `/v1/tdr/threats/{threatId}` | GET | none (v1 only) | `Get-InforcerTdrThreat -ThreatId` |
 | `/v1/tdr/indicators/search` | POST (`msTenantIds`, `threatId`, `severities`, `alertTypes`, `dateFrom` and `dateTo` required, `pageSize`, `continuationToken`) | none (v1 only) | `Get-InforcerTdrIndicator` |
@@ -2275,7 +2277,7 @@ Delegated scopes requested, all read-only:
 | `Policy.Read.All` | Named location names in Conditional Access | `GET /v1.0/identity/conditionalAccess/namedLocations` |
 | `DeviceManagementConfiguration.Read.All` | Assignment filter and scope tag names; custom compliance rules (Compare only) | `GET /beta/deviceManagement/assignmentFilters`, `GET /beta/deviceManagement/roleScopeTags`, `GET /beta/deviceManagement/deviceCompliancePolicies('{id}')` |
 
-Conditional Access lookups (roles, named locations, applications) run for Export; compliance rules are fetched only by Compare.
+Conditional Access lookups (groups, users, roles, named locations, applications) run for Export and Compare; compliance rules are fetched only by Compare.
 
 Behaviour:
 

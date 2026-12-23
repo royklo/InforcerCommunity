@@ -224,9 +224,6 @@ function ConvertTo-FlatSettingRows {
         The policyData object from a non-catalog policy. May be $null (returns empty list).
     .PARAMETER Depth
         Current nesting depth (recursion accumulator). Default 0.
-    .PARAMETER ComparisonMode
-        Keep every list item's fields under that item. A document shows a field shared by every
-        item once; a comparison needs each item's own path, or one changed item moves the rest.
     .EXAMPLE
         ConvertTo-FlatSettingRows -PolicyData $policy.policyData
     #>
@@ -236,10 +233,7 @@ function ConvertTo-FlatSettingRows {
         $PolicyData,
 
         [Parameter()]
-        [int]$Depth = 0,
-
-        [Parameter()]
-        [switch]$ComparisonMode
+        [int]$Depth = 0
     )
 
     $rows = [System.Collections.Generic.List[object]]::new()
@@ -269,8 +263,6 @@ function ConvertTo-FlatSettingRows {
         if ($prop.Name -match '^(?<path>.+)\.@odata\.type$' -and $prop.Value -is [string]) {
             $prop = [PSCustomObject]@{ Name = $Matches.path; Value = (ConvertTo-FriendlySettingName -Name ($prop.Value -replace '^#?microsoft\.graph\.', '')) }
         } elseif ($prop.Name -match '@odata') { continue }
-        # Skip internal flags (but keep linkedComplianceScript — it's rendered by MR card)
-        if ($prop.Name -eq '_claimedByCompliancePolicy') { continue }
         if ($prop.Name -eq 'Length' -and $prop.Value -is [int]) { continue }
         $val = $prop.Value
         if ($val -is [PSObject] -and $val.PSObject.Properties.Count -gt 0 -and $Depth -lt $maxDepth) {
@@ -280,7 +272,7 @@ function ConvertTo-FlatSettingRows {
                 Indent      = $Depth
                 IsConfigured = $false
             })
-            foreach ($r in (ConvertTo-FlatSettingRows -PolicyData $val -Depth ($Depth + 1) -ComparisonMode:$ComparisonMode)) {
+            foreach ($r in (ConvertTo-FlatSettingRows -PolicyData $val -Depth ($Depth + 1))) {
                 [void]$rows.Add($r)
             }
         } elseif ($val -is [array] -and $val.Count -gt 0 -and $val[0] -is [PSObject] -and $Depth -lt $maxDepth) {
@@ -297,14 +289,13 @@ function ConvertTo-FlatSettingRows {
                 })
                 foreach ($item in $val) {
                     if ($item -is [PSObject]) {
-                        foreach ($r in (ConvertTo-FlatSettingRows -PolicyData $item -Depth ($Depth + 1) -ComparisonMode:$ComparisonMode)) {
+                        foreach ($r in (ConvertTo-FlatSettingRows -PolicyData $item -Depth ($Depth + 1))) {
                             [void]$rows.Add($r)
                         }
                     }
                 }
             } else {
-                # A header (IsConfigured $false): the items below it are the settings, and a
-                # comparison needs the list in their path to tell two lists' items apart.
+                # A header (IsConfigured $false): the items below it are the settings.
                 [void]$rows.Add([PSCustomObject]@{
                     Name        = (ConvertTo-FriendlySettingName -Name $prop.Name)
                     Value       = "$($val.Count) items"
@@ -357,10 +348,10 @@ function ConvertTo-FlatSettingRows {
                             $fieldRows.Add([PSCustomObject]@{ Name = $own.Name; Value = "$($fields[$own.Key])"; Indent = $Depth + 2; IsConfigured = $true })
                         }
                     }
-                    foreach ($r in (ConvertTo-FlatSettingRows -PolicyData ([PSCustomObject]$fields) -Depth ($Depth + 2) -ComparisonMode:$ComparisonMode)) {
+                    foreach ($r in (ConvertTo-FlatSettingRows -PolicyData ([PSCustomObject]$fields) -Depth ($Depth + 2))) {
                         if ($r.IsConfigured -and [string]::IsNullOrEmpty("$($r.Value)")) { continue }
                         # A field that repeats the label (an indicator's title and value) says nothing new.
-                        if (-not $ComparisonMode -and $itemName -and $r.Indent -eq $Depth + 2 -and $r.IsConfigured -and "$($r.Value)" -eq $itemName) { continue }
+                        if ($itemName -and $r.Indent -eq $Depth + 2 -and $r.IsConfigured -and "$($r.Value)" -eq $itemName) { continue }
                         $fieldRows.Add($r)
                     }
                     $keys = [System.Collections.Generic.HashSet[string]]::new()
@@ -372,7 +363,7 @@ function ConvertTo-FlatSettingRows {
                 # repeating the other twelve fields per domain made one policy 8,000 rows.
                 # Every entry takes part, so "All items" never claims a field one of them lacks.
                 $shared = [System.Collections.Generic.HashSet[string]]::new()
-                if (-not $ComparisonMode -and $entries.Count -gt 1 -and -not @($entries | Where-Object { $_.Row })) {
+                if ($entries.Count -gt 1 -and -not @($entries | Where-Object { $_.Row })) {
                     $shared.UnionWith($entries[0].Keys)
                     foreach ($e in $entries) { $shared.IntersectWith($e.Keys) }
                 }

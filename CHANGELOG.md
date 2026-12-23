@@ -4,6 +4,31 @@ All notable changes to this project will be documented in this file.
 
 The format follows [Conventional Commits](https://www.conventionalcommits.org/) and [Semantic Versioning](https://semver.org/): a new feature or capability bumps MINOR, a bug fix or performance change that leaves the public surface alone bumps PATCH, and docs/tests/chore-only commits don't bump. While the module is pre-1.0 a breaking change also bumps MINOR and is called out under a **Breaking Changes** heading — 1.0.0 is reserved for the point the public surface is declared stable, after which breaking changes bump MAJOR. There is intentionally no `[Unreleased]` section — every entry is dated at ship time.
 
+## [1.5.0] - 2026-12-23
+
+### Changed
+
+- **`Compare-InforcerEnvironments` has a new comparison and a new report.** It compares every product, not only Intune and Defender, and finds a setting whatever the policy is called or whichever policy holds it. The page shows every difference per product, Conditional Access by topic, scripts side by side with the changed lines marked, custom compliance policies rule by rule, and per policy type the settings that are deprecated or set more than once.
+- **The alignment score is a different number than before.** It is now the part of all settings, in every product, that is the same on both sides. Do not compare it with a score from an earlier version. When nothing could be compared there is no score instead of 100%.
+- The hashtable you get without `-OutputPath` keeps its form (`AlignmentScore`, `TotalItems`, `Counters`, `Products` with `ComparisonRows`), with the new numbers and all products. `Complete` and `Notes` are new: whether everything could be read, and what was left out. `ManualReview` now only holds settings that are set more than once and what is not in the data: scripts and compliance policies are compared like everything else. `DuplicatePolicies`, `ItemType` of a row and `HasDeprecated` of a review entry are gone.
+
+### Features
+
+- **`Get-InforcerBaselinePolicies`** gets every policy in a baseline with its settings, for your own baselines and those shared with you. With `-OutputPath` it saves them as a dated backup. Needs an API client.
+- **`Compare-InforcerEnvironments`** can compare your own and shared baselines directly, and saved backups with `-SourceBackupPath` and `-DestinationBackupPath`. With an API client, a baseline without a tenant is now read from inforcer's stored copy instead of its owner tenant.
+- **`Compare-InforcerEnvironments -Migration`** is for moving from one baseline to another: the page also says what a Conditional Access change means and what to do.
+- **`Compare-InforcerEnvironments -AgentFile`** writes the same comparison as JSON, for a script or AI agent. Scripts and very long values are in it as a hash, not as text; the rules of a custom compliance policy are readable.
+- **`Compare-InforcerEnvironments -FetchGraphData`** now also names the groups, users, roles and apps in Conditional Access policies, so the same group in two tenants counts as the same.
+- **Baseline migration skill** (`skills/baseline-migration`): lets an AI agent run the comparison and help you decide.
+
+### Bug Fixes
+
+- **`Compare-InforcerEnvironments -FetchGraphData`** never added the rules of custom compliance policies.
+- **`Compare-InforcerEnvironments`**: a policy type inforcer could not read in one tenant is now left out on both sides. Before, the policies of the other tenant counted as extra.
+- **`Compare-InforcerEnvironments`, `Export-InforcerTenantDocumentation`, `Invoke-InforcerAssessment`**: an output folder with square brackets in its name, such as `reports [2026]`, now works.
+- **`Export-InforcerTenantDocumentation -FetchGraphData`** could name the Microsoft Defender for Endpoint app "Windows Sign In".
+- **`Export-InforcerTenantDocumentation`, `Compare-InforcerEnvironments`**: setting names no longer depend on the language of your system.
+
 ## [1.4.0] - 2026-12-17
 
 ### Features

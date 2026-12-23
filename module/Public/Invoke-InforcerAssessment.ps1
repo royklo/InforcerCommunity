@@ -386,7 +386,7 @@ if ($isMultiTenant) {
             $html = ConvertTo-InforcerAssessmentMatrixHtml `
                 -AssessmentName $assessmentDisplayName `
                 -TenantResults @($allTenantResults)
-            $html | Set-Content -Path $resolvedPath -Encoding UTF8
+            $html | Set-Content -LiteralPath $resolvedPath -Encoding UTF8
             Write-Host "Matrix HTML report saved to: $resolvedPath"
         }
         elseif ($ext -eq '.csv') {
@@ -409,7 +409,7 @@ if ($isMultiTenant) {
                     })))
                 }
             }
-            $csvRows | Export-Csv -Path $resolvedPath -NoTypeInformation -Encoding utf8NoBOM
+            $csvRows | Export-Csv -LiteralPath $resolvedPath -NoTypeInformation -Encoding utf8NoBOM
             Write-Host "CSV report saved to: $resolvedPath"
         }
         else {
@@ -486,7 +486,7 @@ if (-not [string]::IsNullOrWhiteSpace($OutputPath)) {
             -Passed $summary.Passed `
             -Failed $summary.Failed `
             -NotAssessed $summary.NotAssessed
-        $html | Set-Content -Path $resolvedPath -Encoding UTF8
+        $html | Set-Content -LiteralPath $resolvedPath -Encoding UTF8
         Write-Host "HTML report saved to: $resolvedPath"
     }
     elseif ($ext -eq '.csv') {
@@ -504,7 +504,7 @@ if (-not [string]::IsNullOrWhiteSpace($OutputPath)) {
                 Passes           = ($c.Passes -join '; ')
             })
         }
-        $csvRows | Export-Csv -Path $resolvedPath -NoTypeInformation -Encoding utf8NoBOM
+        $csvRows | Export-Csv -LiteralPath $resolvedPath -NoTypeInformation -Encoding utf8NoBOM
         Write-Host "CSV report saved to: $resolvedPath"
     }
     else {

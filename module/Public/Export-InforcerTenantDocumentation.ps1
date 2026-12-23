@@ -176,11 +176,7 @@ $resolvedCatalogPath = $SettingsCatalogPath
 
 # Collect data from the 3 source cmdlets and build DocModel
 Write-Host 'Collecting tenant data...' -ForegroundColor Cyan
-$docDataParams = @{ TenantId = $resolvedTenantId }
-if (-not [string]::IsNullOrEmpty($resolvedCatalogPath)) {
-    $docDataParams['SettingsCatalogPath'] = $resolvedCatalogPath
-}
-$docData = Get-InforcerDocData @docDataParams
+$docData = Get-InforcerDocData -TenantId $resolvedTenantId
 if ($null -eq $docData) { return }
 
 # Load Settings Catalog only if the tenant has Settings Catalog policies (policyTypeId 10)
@@ -334,7 +330,7 @@ foreach ($baselineTarget in $baselineTargets) {
                 'Html'     { ConvertTo-InforcerHtml     -DocModel $docModel }
                 'Markdown' { ConvertTo-InforcerMarkdown -DocModel $docModel }
             }
-            Set-Content -Path $filePath -Value $content -Encoding UTF8
+            Set-Content -LiteralPath $filePath -Value $content -Encoding UTF8
             if ($fmt -eq 'Html') { $htmlFile = $filePath }
         }
 

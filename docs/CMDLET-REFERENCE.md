@@ -4,7 +4,7 @@ This document describes each cmdlet with parameters, usage examples, and **examp
 
 > **Tip**: For detailed property definitions and API schemas, see the [API Reference](./API-REFERENCE.md).
 
-> **Logins**: every cmdlet works with both logins, except `New-InforcerUser`, `Set-InforcerUser`, `Set-InforcerGroup`, `Get-InforcerPolicySnapshot`, `Get-InforcerSharePointSite`, `Get-InforcerTdrThreat`, `Get-InforcerTdrIndicator`, `Get-InforcerTdrLog`, `Get-InforcerTdrAutoContainment` and `Set-InforcerTdrAutoContainment`, which need an API client because the beta API cannot create or change users and groups and has no policy snapshot search, SharePoint or threat detection and response endpoints. An API client (`Connect-Inforcer -ClientId -ClientSecret`) uses the v1 API; an API key (`-ApiKey`) uses the legacy beta API. Each cmdlet lists the beta API-key scopes and the v1 API client permissions it needs. The v1 permission mapping is unconfirmed (see [API client permissions](./API-REFERENCE.md#api-client-permissions-v1)). Tenant IDs: Microsoft tenant ID (GUID) or name on both logins; the numeric Client Tenant ID only with an API key. `-TenantId` has the aliases `ClientTenantId` and `MsTenantId`.
+> **Logins**: every cmdlet works with both logins, except `New-InforcerUser`, `Set-InforcerUser`, `Set-InforcerGroup`, `Get-InforcerPolicySnapshot`, `Get-InforcerBaselinePolicies`, `Get-InforcerSharePointSite`, `Get-InforcerTdrThreat`, `Get-InforcerTdrIndicator`, `Get-InforcerTdrLog`, `Get-InforcerTdrAutoContainment` and `Set-InforcerTdrAutoContainment`, which need an API client because the beta API cannot create or change users and groups and has no policy snapshot search, SharePoint or threat detection and response endpoints. An API client (`Connect-Inforcer -ClientId -ClientSecret`) uses the v1 API; an API key (`-ApiKey`) uses the legacy beta API. Each cmdlet lists the beta API-key scopes and the v1 API client permissions it needs. The v1 permission mapping is unconfirmed (see [API client permissions](./API-REFERENCE.md#api-client-permissions-v1)). Tenant IDs: Microsoft tenant ID (GUID) or name on both logins; the numeric Client Tenant ID only with an API key. `-TenantId` has the aliases `ClientTenantId` and `MsTenantId`.
 
 > **Note**: Default output shows key properties. Use `| Select-Object *` to see all properties including raw API fields.
 
@@ -22,6 +22,7 @@ Click a name for its parameters. Under each cmdlet, the endpoints, permissions, 
 | [Get-InforcerTenant](#get-inforcertenant) | Retrieves tenant information (optional filter by TenantId); `-IncludeSubscriptions` adds the tenant's licences with free seats (API client login only). |
 | [Get-InforcerBaseline](#get-inforcerbaseline) | Retrieves baseline groups and members. |
 | [Get-InforcerTenantPolicies](#get-inforcertenantpolicies) | Retrieves policies for a specified tenant. |
+| [Get-InforcerBaselinePolicies](#get-inforcerbaselinepolicies) | Gets every policy in your own or a shared baseline, and can save them as a backup (API client login only). |
 | [Get-InforcerPolicySnapshot](#get-inforcerpolicysnapshot) | Searches policies across tenants by type, category, tag or baseline, with their tags and baselines (API client login only). |
 | [Get-InforcerSharePointSite](#get-inforcersharepointsite) | Lists a tenant's SharePoint sites and OneDrives with their sharing exceptions, links and guests (API client login only). |
 | [Get-InforcerAlignmentDetails](#get-inforceralignmentdetails) | Retrieves alignment scores (table or raw format). |
@@ -40,7 +41,7 @@ Click a name for its parameters. Under each cmdlet, the endpoints, permissions, 
 | [Get-InforcerTdrAutoContainment](#get-inforcertdrautocontainment) | Retrieves whether auto-containment (inforcer acting on threats by itself) is on for a tenant, and its settings (API client login only). |
 | [Set-InforcerTdrAutoContainment](#set-inforcertdrautocontainment) | Turns auto-containment on or off and changes what it may do; asks for confirmation (API client login only). |
 | [Export-InforcerTenantDocumentation](#export-inforcertenantdocumentation) | Generates comprehensive tenant documentation in HTML, Markdown, or Excel format. Pass `-OutputPath` to write files; without it the DocModel is returned and nothing is written. |
-| [Compare-InforcerEnvironments](#compare-inforcerenvironments) | Compares two tenants' Intune configuration and generates an interactive HTML comparison report. Pass `-OutputPath` to write the file; without it the comparison model is returned and nothing is written. Supports baseline-scoped comparison via `-SourceBaselineId` / `-DestinationBaselineId` with automatic baseline owner resolution. |
+| [Compare-InforcerEnvironments](#compare-inforcerenvironments) | Compares what the policies of two tenants, baselines or backups configure, setting by setting for every product, and writes an HTML page. Pass `-OutputPath` to write the file; without it the comparison is returned. |
 | [Get-InforcerAssessment](#get-inforcerassessment) | Lists available assessments (CIS, Essential Eight, etc.). |
 | [Invoke-InforcerAssessment](#invoke-inforcerassessment) | Runs an assessment against one or more tenants. Supports HTML/CSV export. |
 | [Get-InforcerReportType](#get-inforcerreporttype) | Lists the report catalog from the Reports API. Cached after first call; supports `-Key`, `-Tag`, and `-OutputFormat` filters. |
@@ -429,6 +430,37 @@ PolicyData     : {"displayName":"Block legacy auth","state":"enabled",...}
 The default view shows 8 key properties (`PolicyData` as compact JSON). Use `| Select-Object *` to see all properties including the policy `id`, the full `policyData` and raw API fields.
 
 </details>
+
+---
+
+## Get-InforcerBaselinePolicies
+
+Gets every policy in a baseline with its settings, for your own baselines and those shared with you. No tenant has to be aligned to the baseline and nothing has to be deployed. The output has the property names of `Get-InforcerTenantPolicies`. It reads inforcer's stored copy (`lastVerifiedTimestamp` gives the age) and has no assignments.
+
+With `-OutputPath` the policies are saved to one JSON file, `baseline-<name>-<date>.json`, that `Compare-InforcerEnvironments` can read later. The file holds the full configuration, including scripts: store it as confidential. inforcer leaves out policies the API client may not read without saying so, so compare the number of policies per product, shown after saving, with the inforcer portal.
+
+<details>
+<summary>Endpoints, permissions and schemas</summary>
+
+**Endpoints called (beta)**: none
+**Required API scope(s) (API key, beta)**: not available with an API key (`RequiresApiClient`)
+**Endpoints on v1**: `POST /v1/policySnapshots/search`, `POST /v1/policySnapshots/policyData`; `GET /v1/baselines` only for a baseline name
+**Required API client permission(s) (v1)**: Backup & Restore, Intune Assignments, Policies, Baselines (names only) *(unconfirmed, see [API client permissions](./API-REFERENCE.md#api-client-permissions-v1))*
+
+</details>
+
+| Parameter | Type | Mandatory | Description |
+|-----------|------|-----------|--------------|
+| **Format** | String | No | `Raw` (default). |
+| **BaselineId** | String | Yes | Baseline GUID or name. Accepts `Get-InforcerBaseline` from the pipeline. |
+| **OutputPath** | String | No | Folder to save the backup in. An existing file is never overwritten. |
+| **OutputType** | String | No | `PowerShellObject` (default) or `JsonObject`. |
+
+```powershell
+Get-InforcerBaselinePolicies -BaselineId 'Contoso Baseline'
+Get-InforcerBaselinePolicies -BaselineId 'Contoso Baseline' -OutputPath ./backup
+Get-InforcerBaseline | Get-InforcerBaselinePolicies -OutputPath ./backup
+```
 
 ---
 
@@ -1777,36 +1809,44 @@ Applied automatically (no `-FetchGraphData` required):
 
 ## Compare-InforcerEnvironments
 
-Compares the Intune policy configuration of two tenants and generates an interactive HTML report. Supports baseline-scoped comparison via `-SourceBaselineId` / `-DestinationBaselineId` to compare only policies belonging to a specific baseline. Uses the shared DocModel pipeline to normalize both environments, then diffs settings at the `settingDefinitionId` level. The report includes tabs for Comparison, Manual Review, Duplicates, and Deprecated settings.
+Compares what the policies of two tenants, baselines or baseline backups configure, setting by setting, for every product. It does not matter what a policy is called or which policy holds a setting. With `-OutputPath` it writes one HTML page that works offline, `-AgentFile` writes the same comparison as JSON, and without `-OutputPath` it returns the comparison as a hashtable. Everything follows from fixed rules.
 
 Source and destination are collected at the same time (the destination in a background runspace), so a comparison takes about as long as its slower side; the destination's warnings appear after the source's progress lines.
 
-The two sides may use different logins: pass `-SourceSession` from an API-key `Connect-Inforcer -PassThru` and `-DestinationSession` from a client-credentials one (or the reverse). Such a comparison pairs policies by `Basics.Id`, which is the inforcer ID on beta and the Microsoft policy ID on v1, so across logins the ids never match and policies are paired by their settings instead.
+The two sides may use different logins: pass `-SourceSession` from an API-key `Connect-Inforcer -PassThru` and `-DestinationSession` from a client-credentials one (or the reverse).
+
+A baseline without a tenant (`-SourceBaselineId` alone) is compared itself, your own or a shared one, and needs an API client; with an API key its owner tenant is read. Baselines come from inforcer's stored copy, which has no assignments, and a tenant on the other side is then read from it too. It does not have the users of Conditional Access policies either; a tenant that is read live does.
+
+A policy type inforcer could not read on one side is left out on both, and the page says so. Things that have another ID in every tenant are compared by name where the data has it (named locations, authentication strengths, labels, the tenant's own ID); for groups, users and apps that takes `-FetchGraphData`.
 
 <details>
 <summary>Endpoints, permissions and schemas</summary>
 
 **Endpoints called (beta)**: `GET /beta/tenants`, `GET /beta/baselines`, `GET /beta/tenants/{tenantId}/policies` per side; with a baseline also `GET /beta/tenants/{tenantId}/alignmentDetails`.
 **Required API scope(s) (API key, beta)**: `Tenants.Read` + `Baselines.Read` + `tenants.policies.Read`
-**Endpoints on v1**: `GET /v1/tenants`, `GET /v1/tenants/{msTenantId}`, `GET /v1/baselines`, `GET /v1/tenants/{msTenantId}/policies` per side; with a baseline also `GET /v1/tenants/{msTenantId}/alignmentDetails`
-**Required API client permission(s) (v1)**: Tenants + Baselines + Policies (+ Align) *(unconfirmed, see [API client permissions](./API-REFERENCE.md#api-client-permissions-v1))*
+**Endpoints on v1**: `GET /v1/tenants`, `GET /v1/tenants/{msTenantId}`, `GET /v1/baselines`, `GET /v1/tenants/{msTenantId}/policies` per side; with a tenant and a baseline also `GET /v1/tenants/{msTenantId}/alignmentDetails`; with a baseline or backup on a side `POST /v1/policySnapshots/search` and `POST /v1/policySnapshots/policyData` instead of the policies route
+**Required API client permission(s) (v1)**: Tenants + Baselines + Policies (+ Align), and Backup & Restore + Intune Assignments with a baseline or backup *(unconfirmed, see [API client permissions](./API-REFERENCE.md#api-client-permissions-v1))*
 
 </details>
 
 | Parameter | Type | Mandatory | Description |
 |-----------|------|-----------|--------------|
-| **SourceTenantId** | Object | No | Source tenant (Microsoft tenant ID (GUID) or tenant name; numeric Client Tenant ID with an API key only). Can be omitted when `-SourceBaselineId` is specified — the baseline owner tenant is auto-resolved. |
-| **DestinationTenantId** | Object | No | Destination tenant (Microsoft tenant ID (GUID) or tenant name; numeric Client Tenant ID with an API key only). Can be omitted when `-DestinationBaselineId` is specified — the baseline owner tenant is auto-resolved. |
+| **SourceTenantId** | Object | No | Source tenant (Microsoft tenant ID (GUID) or tenant name; numeric Client Tenant ID with an API key only). Not needed with `-SourceBaselineId` or `-SourceBackupPath`. |
+| **DestinationTenantId** | Object | No | Destination tenant (Microsoft tenant ID (GUID) or tenant name; numeric Client Tenant ID with an API key only). Not needed with `-DestinationBaselineId` or `-DestinationBackupPath`. |
 | **SourceSession** | Hashtable | No | Session from `Connect-Inforcer -PassThru`. Defaults to current session. |
 | **DestinationSession** | Hashtable | No | Session from `Connect-Inforcer -PassThru`. Defaults to current session. |
-| **SourceBaselineId** | String | No | Baseline GUID or friendly name for the source tenant. Scopes comparison to only policies in this baseline. The destination is scoped to the same baseline unless `-DestinationBaselineId` is given; if the destination is not a member, it is compared in full, with a warning. |
+| **SourceBaselineId** | String | No | Baseline GUID or friendly name for the source tenant. Scopes comparison to only policies in this baseline. The destination is scoped to the same baseline unless `-DestinationBaselineId` is given: its other policies are searched for the settings of the baseline, but what else they set does not count. If the destination is not a member, it is compared in full, with a warning. |
 | **DestinationBaselineId** | String | No | Baseline GUID or friendly name for the destination tenant. Scopes comparison to only policies in this baseline. Defaults to `-SourceBaselineId`. |
-| **IncludingAssignments** | Switch | No | Include assignment data in the report (informational only, does not affect score). |
-| **FetchGraphData** | Switch | No | Sign in to Microsoft Graph for each tenant to resolve group names, assignment filters, scope tags and compliance rules. Requests `Directory.Read.All`, `Policy.Read.All` and `DeviceManagementConfiguration.Read.All`; a call Graph refuses leaves those names as raw IDs, with a warning. |
+| **SourceBackupPath** | String | No | Backup from `Get-InforcerBaselinePolicies -OutputPath` as the source. Needs no session. |
+| **DestinationBackupPath** | String | No | Backup as the destination. Needs no session. |
+| **IncludingAssignments** | Switch | No | Also show who each policy is assigned to. Does not affect the score. |
+| **FetchGraphData** | Switch | No | Sign in to Microsoft Graph for each tenant to resolve the names of groups, users, roles, locations, apps and assignment filters, and to get the rules and script of custom compliance policies. Requests `Directory.Read.All`, `Policy.Read.All` and `DeviceManagementConfiguration.Read.All`; a call Graph refuses leaves those names as raw IDs, with a warning. |
 | **ExcludeOS** | String[] | No | OS/platform or product names to exclude. Case-insensitive contains matching, applied to both the product name (`Entra`, `Intune`, `Defender`, `Exchange`, `SharePoint`) and the category key, which is where the OS actually lives (`Windows`, `macOS`, `iOS/iPadOS`, `Android`). Examples: `'macOS'`, `'iOS'`, `'Android'`, `'Windows'`. |
 | **PolicyNameFilter** | String | No | Only include policies whose name contains this string (case-insensitive). |
+| **Migration** | Switch | No | You move from the source to the destination: the page also says what a Conditional Access change means and what to do. |
 | **SettingsCatalogPath** | String | No | Path to a local `settings.json` for Intune Settings Catalog name resolution. When omitted, the latest data is downloaded from the [IntuneSettingsCatalogData](https://github.com/royklo/IntuneSettingsCatalogData) GitHub release and cached at `~/.inforcercommunity/data/settings.json` (~65 MB). The cache is used as is for 24 hours; after that the module checks the release and downloads only when a newer catalog exists. A download replaces the cache only when it is a valid catalog of at most 512 MB. Offline, the cached copy is used, or raw setting IDs when there is none. |
 | **OutputPath** | String | No | Directory for the HTML report. **No default** — omit it and no file is written; the comparison model is returned instead. |
+| **AgentFile** | String | No | File for the setting-by-setting comparison as JSON, for a script or AI agent. Overwritten when it exists; not with `-ExcludeOS` or `-PolicyNameFilter`. Holds every policy that is compared: with a baseline on a side, the policies in it; a destination that only takes over the baseline of the source is in it whole. Scripts and values of more than 2000 characters are in it as a hash, except lists in the Settings Catalog; the rules of a custom compliance policy are readable. |
 | **Show** | Switch | No | Open the generated HTML in the default browser. Requires `-OutputPath`. **Defaults to on interactively, off in CI** (`CI`, `TF_BUILD`, `GITHUB_ACTIONS`, `GITLAB_CI`, `JENKINS_URL`, `TEAMCITY_VERSION`, `BUILDKITE`). `-Show` forces it, `-Show:$false` suppresses it; an explicit value always wins. |
 
 <details>
@@ -1830,13 +1870,21 @@ Compare-InforcerEnvironments -SourceTenantId 'Contoso' -DestinationTenantId 'Fab
 Compare-InforcerEnvironments -SourceTenantId 'Contoso' -SourceBaselineId 'Tier 1 Foundations' `
     -DestinationTenantId 'Fabrikam'
 
-# Compare a baseline without specifying the owner tenant (auto-resolved)
+# Compare a shared baseline with a tenant
 Compare-InforcerEnvironments -SourceBaselineId 'Inforcer Blueprint Baseline - Tier 1 - Foundations' `
     -DestinationTenantId 'Fabrikam'
 
 # Compare two baselines from different tenants
 Compare-InforcerEnvironments -SourceTenantId 'Contoso' -SourceBaselineId 'Tier 1' `
     -DestinationTenantId 'Fabrikam' -DestinationBaselineId 'Tier 2'
+
+# Move from an old baseline to a new one
+Compare-InforcerEnvironments -SourceBaselineId 'Old Baseline' -DestinationBaselineId 'New Baseline' `
+    -Migration -OutputPath ./reports
+
+# Compare a saved baseline with another one, setting by setting
+Compare-InforcerEnvironments -SourceBackupPath ./backup/baseline-Old.json `
+    -DestinationBaselineId 'New Baseline' -AgentFile ./migration.json
 ```
 
 </details>
@@ -1845,20 +1893,30 @@ Compare-InforcerEnvironments -SourceTenantId 'Contoso' -SourceBaselineId 'Tier 1
 
 With `-OutputPath`: returns a `FileInfo` object for the exported HTML report. Without it: no file is written and the comparison model (hashtable) is returned instead, so alignment scores can be read without producing artefacts. The report opens in the default browser automatically in an interactive session, and not on a CI runner — see `-Show`.
 
-### HTML report features
+The hashtable holds `Complete` (false when a policy or policy type could not be read), `Notes` (what was left out), `AlignmentScore`, `TotalItems`, `Counters` (`Matched`, `Conflicting`, `SourceOnly`, `DestOnly`), `Products` (per product `Counters` and `Categories`, each with `ComparisonRows`), `ManualReview` (settings that are set more than once, and what is not in the data), the names of both sides and `GeneratedAt`. A row has `Name`, `SettingPath`, `Status`, `SourceValue`, `SourcePolicy`, `DestValue`, `DestPolicy` and `IsDeprecated`, and with `-IncludingAssignments` `SourceAssignment` and `DestAssignment`.
 
-- **Comparison tab**: Flat table with all Settings Catalog settings, sortable columns, status filter pills (Matched/Conflicting/Source Only/Dest Only), category dropdown, advanced column filters with AND/OR logic, search
-- **Manual Review tab**: Non-Settings-Catalog policies (compliance, enrollment, scripts) in a 50/50 source/destination layout grouped by platform. Matching policy names aligned side-by-side. Independent column layout — expanding a policy on one side does not affect the other. Collapsible code blocks with syntax highlighting for scripts (PowerShell/Bash), compliance rules (JSON), and macOS/iOS `.mobileconfig` payloads (decoded plist XML). Code blocks keep their indentation and scroll horizontally rather than re-wrapping
-- **Duplicates tab**: Settings configured in 2+ policies with different values, with automated analysis
-- **Deprecated tab**: Settings flagged as deprecated by Microsoft, grouped by source/destination
-- **Configuration Match score**: Animated percentage with color gradient, confetti at 100%
-- Dark/light mode toggle, responsive layout, column resize handles
+The alignment score is the part of all compared settings that is the same on both sides, in percent. There is no score when nothing could be compared. It is not the score inforcer shows in the portal, which counts policies.
+
+The numbers in the `-AgentFile` are higher than on the page and in the hashtable. The file counts every property. The page joins a setting for the device with the same one for the user, and leaves out what configures nothing, such as descriptions and unset values.
+
+A value that differs only in form counts as the same, and its row says so: capitals, spaces, the order of `a=1,b=2` pairs, and the order of user rights and of allow and block lists. In any other text or list the order counts. For rules with a priority, such as mail flow rules, the comparison looks at the order they run in, not at the number.
+
+### HTML report
+
+- **Overview**: the score, how many settings differ or are on one side only, and every product with something to show. What was left out is at the top.
+- **Per product and policy type**: every setting that differs, with both values and the policies that hold it. Select a setting for its technical name and Microsoft's description. Intune and Defender settings are grouped by topic, tenant settings such as those of Entra ID and SharePoint stand in one table, other policies per policy. What the data does not have is marked, but does not count as a difference.
+- **Conditional Access by topic**: what each side does for MFA, devices, risk and so on, with the policies behind it.
+- **Scripts and uploaded profiles**: the full text; two versions stand side by side with the changed lines marked, in colour, with a copy button. The rules of a custom compliance policy are compared one by one. A password somebody left in a script is readable in the page, so share it with care.
+- **Deprecated settings** and settings that are **set more than once** (another value in two or more policies on the same side): below the differences of the policy type they belong to.
+- With `-IncludingAssignments` **Assignments**, which are then also shown with each policy. Policies that are not assigned can be left out.
+- Search, a choice to show only different values, one side, what is the same or everything, and a light and dark mode that follow the system.
 
 ### Graph enrichment (`-FetchGraphData`)
 
 When specified, connects to Microsoft Graph for each tenant (same scopes and retry rules as [Export](#graph-integration--fetchgraphdata)):
-- Group/user ObjectIDs resolved to display names (`POST /v1.0/directoryObjects/getByIds`)
-- Assignment filter and scope tag IDs resolved to names
+- Group and user IDs in assignments and Conditional Access resolved to display names (`POST /v1.0/directoryObjects/getByIds`), so the same group in two tenants counts as the same
+- Role, named location and application names in Conditional Access
+- Assignment filter IDs resolved to names
 - Compliance policy detection rules (`rulesContent`) fetched per policy (`GET /beta/deviceManagement/deviceCompliancePolicies('{id}')`, `DeviceManagementConfiguration.Read.All`)
 - Discovery scripts linked to parent compliance policies
 

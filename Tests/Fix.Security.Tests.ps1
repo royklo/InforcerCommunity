@@ -302,29 +302,6 @@ Describe 'F3: documentation search highlight builds DOM nodes' {
     }
 }
 
-Describe 'F6: comparison report category filter builds options safely' {
-    It 'encodes hostile categories and builds the filter options with DOM nodes' {
-        # The report's category is the last part of "<product> / <category>".
-        $categories = [ordered]@{}
-        foreach ($h in $script:Hostile) {
-            $rows = [System.Collections.Generic.List[object]]::new()
-            $rows.Add(@{ ItemType = 'Setting'; Name = 'S'; SettingPath = ''; Category = "Windows / $h"; Status = 'Matched'
-                SourcePolicy = 'P'; SourceValue = '1'; DestPolicy = 'P'; DestValue = '1'; IsDeprecated = $false })
-            $categories[$h] = @{ ComparisonRows = $rows }
-        }
-        $model = @{
-            SourceName = 'Contoso'; DestinationName = 'Fabrikam'; ManualReview = [ordered]@{}; GeneratedAt = [datetime]::UtcNow
-            Products = [ordered]@{ Windows = @{ Categories = $categories } }
-        }
-        $html = & $script:M { param($m) ConvertTo-InforcerComparisonHtml -ComparisonModel $m } $model
-        $html | Should -Match 'data-category="Q&quot; data-probe=&quot;1"'
-        $html | Should -Not -Match 'data-probe="1'
-        $html | Should -Not -Match 'optHtml'
-        $html | Should -Not -Match 'tag\.innerHTML'
-        $html | Should -Match 'optCb\.value = o\.v'
-    }
-}
-
 Describe 'F4: Excel export writes tenant data as text' -Skip:(-not (Get-Module -ListAvailable -Name ImportExcel)) {
     It 'leaves no formula and no hyperlink in the workbook' {
         $model = New-SecDocModel -PolicyName '=1+1' -Settings @(

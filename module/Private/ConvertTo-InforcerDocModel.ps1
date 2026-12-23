@@ -168,10 +168,7 @@ function ConvertTo-InforcerDocModel {
         [hashtable]$AppNameMap,
 
         [Parameter()]
-        [hashtable]$ScopeTagMap,
-
-        [Parameter()]
-        [switch]$ComparisonMode
+        [hashtable]$ScopeTagMap
     )
 
     # Friendly labels for Conditional Access camelCase property names
@@ -303,20 +300,6 @@ function ConvertTo-InforcerDocModel {
         }
         if ([string]::IsNullOrWhiteSpace($catKey)) { $catKey = 'General' }
 
-        # ComparisonMode filtering: only Intune-relevant products, skip non-comparable categories
-        if ($ComparisonMode) {
-            $prodLower = $prod.ToLowerInvariant()
-            $intuneProducts = @('intune', 'windows', 'macos', 'ios', 'android', 'defender')
-            $isIntuneRelevant = $false
-            foreach ($ip in $intuneProducts) {
-                if ($prodLower -match [regex]::Escape($ip)) { $isIntuneRelevant = $true; break }
-            }
-            if (-not $isIntuneRelevant) { continue }
-            # Skip exchange categories (Defender for Office 365, not Intune)
-            $catLower = $catKey.ToLowerInvariant()
-            if ($catLower -match '^exchange') { continue }
-        }
-
         # Ensure product and category exist (per NORM-02)
         if (-not $products.Contains($prod)) {
             $products[$prod] = @{ Categories = [ordered]@{} }
@@ -374,7 +357,7 @@ function ConvertTo-InforcerDocModel {
             }
         } elseif ($null -ne $policy.policyData) {
             # Non-catalog -- use ConvertTo-FlatSettingRows (per D-07)
-            foreach ($row in (ConvertTo-FlatSettingRows -PolicyData $policy.policyData -ComparisonMode:$ComparisonMode)) {
+            foreach ($row in (ConvertTo-FlatSettingRows -PolicyData $policy.policyData)) {
                 [void]$settings.Add($row)
             }
         }

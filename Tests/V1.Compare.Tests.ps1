@@ -195,11 +195,37 @@ Context 'Export-InforcerTenantDocumentation' {
 }
 
 Context 'Compare-InforcerEnvironments' {
-    It 'v1: no Intune warning and no Notes in the model' {
+    It 'v1: no Intune warning and nothing in Notes' {
         Set-V1CompareSession
         $model = Compare-InforcerEnvironments -SourceTenantId 'Contoso' -DestinationTenantId 'Fabrikam' -WarningVariable w -WarningAction SilentlyContinue 6>$null
         (& $IntuneWarnings $w).Count | Should -Be 0
-        $model.ContainsKey('Notes') | Should -BeFalse
+        $model.Notes | Should -BeNullOrEmpty; $model.Complete | Should -BeTrue
+    }
+
+    It 'v1: names the policy types inforcer could not read, also when the destination is read in parallel' {
+        Set-V1CompareSession
+        $global:V1CompareRoutes['/v1/tenants/[0-9a-f-]{36}/policies$'] = $global:V1CompareRoutes['/v1/tenants/[0-9a-f-]{36}/policies$'] -replace '"failedPolicyTypes":\{[^}]*\}', '"failedPolicyTypes":{"Type (one); two":"No access"}'
+        $doc = & (Get-Module InforcerCommunity) { param($t) Get-InforcerDocData -TenantId $t } $T2 3>$null; $doc.FailedPolicyTypes | Should -Be 'Type (one); two'; @($doc.Policies).Count | Should -BeGreaterThan 0
+
+        # The parallel read runs in its own runspace, where a mock does not exist: it talks to a small local server.
+        $port = Get-Random -Minimum 20000 -Maximum 60000
+        $server = Start-ThreadJob -ArgumentList $port, ([hashtable]$global:V1CompareRoutes) -ScriptBlock {
+            param($Port, $Routes)
+            $l = [System.Net.HttpListener]::new(); $l.Prefixes.Add("http://localhost:$Port/"); $l.Start(); 'up'
+            try { while ($true) {
+                    $c = $l.GetContext(); $path = $c.Request.Url.AbsolutePath; if ($path -eq '/stop') { $c.Response.Close(); break }
+                    $body = @($Routes.Keys | Where-Object { $path -match $_ } | ForEach-Object { $Routes[$_] })[0]; if (-not $body) { $c.Response.StatusCode = 404; $body = '{}' }
+                    $c.Response.ContentType = 'application/json'; $bytes = [Text.Encoding]::UTF8.GetBytes($body); $c.Response.OutputStream.Write($bytes, 0, $bytes.Length); $c.Response.Close()
+                } } finally { $l.Stop() }
+        }
+        try {
+            for ($i = 0; $i -lt 100 -and -not $server.HasMoreData; $i++) { Start-Sleep -Milliseconds 50 }
+            $dst = New-V1CompareSession; $dst.ApiHost = $dst.BaseUrl = "http://localhost:$port"; $global:V1CompareCalls.Clear()
+            $r = & (Get-Module InforcerCommunity) { param($s, $d, $a, $b) Get-InforcerComparisonData -SourceTenantId $a -DestinationTenantId $b -SourceSession $s -DestinationSession $d } (New-V1CompareSession) $dst $T1 $T2 3>&1 6>$null
+            @($r | Where-Object { $_ -is [System.Management.Automation.WarningRecord] -and "$_" -match 'could not retrieve' }).Count | Should -Be 2; $r = $r | Where-Object { $_ -is [hashtable] }
+            @($global:V1CompareCalls | Where-Object { $_ -like '*localhost*' }).Count | Should -Be 0 -Because 'the destination was read in the other runspace'
+            $r.NotRead.Destination | Should -Be 'Type (one); two'; $r.NotRead.Source | Should -Be 'Type (one); two'
+        } finally { try { $null = Invoke-WebRequest "http://localhost:$port/stop" -TimeoutSec 5 } catch { $null = $_ }; $null = $server | Wait-Job -Timeout 5; $server | Remove-Job -Force }
     }
 
     It 'mixed sessions: each side calls its own API and the session is restored' {
@@ -215,14 +241,15 @@ Context 'Compare-InforcerEnvironments' {
         (InModuleScope InforcerCommunity { $null -eq $script:InforcerSession }) | Should -BeTrue
     } -TestCases @{ T2 = '00000000-0000-0000-0000-000000000002' }
 
-    It 'baseline owner: resolved in the session of each side (beta client tenant id, v1 Microsoft tenant id)' {
+    It 'baseline only: beta reads the owner tenant, v1 reads the baseline itself' {
         Set-V1CompareSession -None
         $src = New-V1CompareSession -Beta
         $dst = New-V1CompareSession
         $null = Compare-InforcerEnvironments -SourceBaselineId 'Contoso Baseline' -DestinationBaselineId 'Contoso Baseline' -SourceSession $src -DestinationSession $dst -ErrorVariable e -ErrorAction SilentlyContinue 3>$null 6>$null
         @($e | Where-Object { $_.FullyQualifiedErrorId -like 'BaselineOwnerNotFound*' -or $_.FullyQualifiedErrorId -like 'InvalidTenantId*' }).Count | Should -Be 0
         $global:V1CompareCalls | Should -Contain 'https://api.example.invalid/api/beta/tenants/1/policies'
-        $global:V1CompareCalls | Should -Contain "https://api.example.invalid/v1/tenants/$T1/policies"
+        $global:V1CompareCalls | Should -Contain 'https://api.example.invalid/v1/policySnapshots/search'
+        $global:V1CompareCalls | Should -Not -Contain "https://api.example.invalid/v1/tenants/$T1/policies"
     } -TestCases @{ T1 = '00000000-0000-0000-0000-000000000001' }
 }
 }

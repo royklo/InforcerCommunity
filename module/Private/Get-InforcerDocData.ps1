@@ -10,20 +10,14 @@ function Get-InforcerDocData {
         Works with both login types.
     .PARAMETER TenantId
         Tenant to collect data for. Accepts numeric ID, GUID, or tenant name.
-    .PARAMETER SettingsCatalogPath
-        Optional path to a settings catalog JSON file. If omitted, the catalog path
-        is resolved automatically at runtime via Get-InforcerSettingsCatalogPath.
     .OUTPUTS
         Hashtable with keys: Tenant ($null when it could not be loaded), Baselines, Policies,
-        TenantId (int on beta, Microsoft tenant ID on v1) and CollectedAt.
+        TenantId (int on beta, Microsoft tenant ID on v1), FailedPolicyTypes (types inforcer could not read) and CollectedAt.
     #>
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [object]$TenantId,
-
-        [Parameter()]
-        [string]$SettingsCatalogPath
+        [object]$TenantId
     )
 
     # Session guard (per DATA-01/02/03 -- all 3 cmdlets require session)
@@ -53,8 +47,14 @@ function Get-InforcerDocData {
 
     Write-Verbose 'Collecting tenant policies...'
     $policiesApiErr = @()
+    # v1 says next to the policies which types it could not read; the beta API does not have that.
     $policies = @(Invoke-InforcerApiRequest -Endpoint "/tenants/$resolvedTenantId/policies" -Method GET `
-        -OutputType PowerShellObject -ObjectType Policy -ErrorVariable policiesApiErr -ErrorAction SilentlyContinue)
+        -OutputType PowerShellObject -ObjectType Policy -PreserveFullResponse:$isV1 -ErrorVariable policiesApiErr -ErrorAction SilentlyContinue)
+    $failedTypes = @()
+    if ($isV1 -and $policies.Count -and $policies[0].PSObject.Properties['policies']) {
+        $failedTypes = @($policies[0].failedPolicyTypes.PSObject.Properties.Name | Where-Object { $_ })
+        $policies = @($policies[0].policies | Where-Object { $null -ne $_ })
+    }
     if ($policiesApiErr.Count -gt 0) {
         $errMsg = $policiesApiErr[-1].Exception.Message
         if ([string]::IsNullOrWhiteSpace($errMsg)) { $errMsg = $policiesApiErr[-1].ToString() }
@@ -93,6 +93,7 @@ function Get-InforcerDocData {
         Baselines   = $baselines
         Policies    = $policies
         TenantId    = $resolvedTenantId
+        FailedPolicyTypes = $failedTypes
         CollectedAt = [datetime]::UtcNow
     }
     $docData

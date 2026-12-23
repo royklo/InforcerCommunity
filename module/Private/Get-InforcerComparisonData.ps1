@@ -1,17 +1,15 @@
 function Get-InforcerComparisonData {
     <#
     .SYNOPSIS
-        Fetches and normalizes data from two tenants for comparison.
+        Fetches the policies of both sides for Compare-InforcerEnvironments.
     .DESCRIPTION
-        Stage 1 of the Compare-InforcerEnvironments pipeline. Collects data from both
-        environments via Get-InforcerDocData and normalizes through ConvertTo-InforcerDocModel
-        with -ComparisonMode, producing two DocModels ready for diffing.
         The destination is collected in a separate runspace while the source is collected here, so
         the two slow policies calls overlap. The runspace imports this module and works on a copy
         of the destination session (token renewed here first); its warnings are re-emitted here.
         If it fails for any reason, the destination is collected here afterwards, as before.
         When baseline IDs are specified, filters each tenant's policies to only those
-        belonging to the specified baseline before building DocModels.
+        belonging to the specified baseline. A baseline the destination only inherits from the source does not
+        remove policies there: ScopeIds names the ones in the baseline, see Compare-InforcerPolicySettings.
     .PARAMETER SourceTenantId
         Source tenant identifier. Accepts numeric ID, GUID, or tenant name.
     .PARAMETER DestinationTenantId
@@ -20,10 +18,8 @@ function Get-InforcerComparisonData {
         Inforcer session hashtable for the source tenant. Defaults to $script:InforcerSession.
     .PARAMETER DestinationSession
         Inforcer session hashtable for the destination tenant. Defaults to $script:InforcerSession.
-    .PARAMETER SettingsCatalogPath
-        Optional explicit path to settings.json. Auto-discovers if omitted.
     .PARAMETER IncludingAssignments
-        When specified, policy assignment data is included in the collected policies.
+        Only warns when a side comes from snapshots, which have no assignments.
     .PARAMETER FetchGraphData
         When specified, connects to Microsoft Graph to resolve group ObjectIDs and assignment
         filter IDs to friendly display names. Requires Microsoft.Graph.Authentication module
@@ -32,16 +28,20 @@ function Get-InforcerComparisonData {
         Optional baseline GUID or friendly name. Filters source tenant policies to the baseline.
     .PARAMETER DestinationBaselineId
         Optional baseline GUID or friendly name. Filters destination tenant policies to the baseline.
+    .PARAMETER SourceBackupPath
+        Backup file of Get-InforcerBaselinePolicies that is the whole source.
+    .PARAMETER DestinationBackupPath
+        Backup file of Get-InforcerBaselinePolicies that is the whole destination.
     .OUTPUTS
-        Hashtable with keys: SourceModel, DestinationModel, SourceName, DestinationName,
-        IncludingAssignments, CollectedAt
+        Hashtable with keys: SourceName, DestinationName, SourceBaselineName, DestinationBaselineName, SourceDocData,
+        DestinationDocData and NotRead (per side, Source and Destination: the policy types inforcer could not read).
     #>
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory)]
+        [Parameter()]
         [object]$SourceTenantId,
 
-        [Parameter(Mandatory)]
+        [Parameter()]
         [object]$DestinationTenantId,
 
         [Parameter()]
@@ -49,9 +49,6 @@ function Get-InforcerComparisonData {
 
         [Parameter()]
         [hashtable]$DestinationSession,
-
-        [Parameter()]
-        [string]$SettingsCatalogPath,
 
         [Parameter()]
         [switch]$IncludingAssignments,
@@ -63,7 +60,13 @@ function Get-InforcerComparisonData {
         [string]$SourceBaselineId,
 
         [Parameter()]
-        [string]$DestinationBaselineId
+        [string]$DestinationBaselineId,
+
+        [Parameter()]
+        [string]$SourceBackupPath,
+
+        [Parameter()]
+        [string]$DestinationBackupPath
     )
 
     if ($null -eq $SourceSession) { $SourceSession = $script:InforcerSession }
@@ -74,16 +77,33 @@ function Get-InforcerComparisonData {
     $sourceBaselineName = $null
     $destBaselineName = $null
 
-    $docDataParams = @{}
-    if (-not [string]::IsNullOrEmpty($SettingsCatalogPath)) {
-        $docDataParams['SettingsCatalogPath'] = $SettingsCatalogPath
+    # ── How each side is read ──
+    # A backup, or a baseline without a tenant, comes from policy snapshots. The other side then does too:
+    # live policies order lists differently, and the comparison would report that as differences.
+    $srcIsBaseline = [bool]$SourceBackupPath -or -not $SourceTenantId
+    $dstIsBaseline = [bool]$DestinationBackupPath -or -not $DestinationTenantId
+    $useSnapshots = $srcIsBaseline -or $dstIsBaseline
+    $getReader = {
+        param($Tenant, $Baseline, $Backup, $Session)
+        if ($Backup) { return @{ Command = 'Get-InforcerSnapshotDocData'; Params = @{ BackupPath = $Backup } } }
+        if (-not $Tenant) { return @{ Command = 'Get-InforcerSnapshotDocData'; Params = @{ BaselineId = $Baseline } } }
+        if ($useSnapshots -and $Session.ApiVersion -eq 'v1') { return @{ Command = 'Get-InforcerSnapshotDocData'; Params = @{ TenantId = $Tenant } } }
+        if ($useSnapshots) { Write-Warning "Tenant '$Tenant' is read live because an API key cannot read policy snapshots. Lists in a different order can show up as differences; connect with an API client to avoid this." }
+        @{ Command = 'Get-InforcerDocData'; Params = @{ TenantId = $Tenant } }
     }
+    $srcReader = & $getReader $SourceTenantId $SourceBaselineId $SourceBackupPath $SourceSession
+    $dstReader = & $getReader $DestinationTenantId $DestinationBaselineId $DestinationBackupPath $DestinationSession
+    if ($useSnapshots -and $IncludingAssignments) {
+        Write-Warning 'Policy snapshots hold no assignments: an empty assignment in this report means unknown, not unassigned.'
+    }
+    $sourceLabel = if ($SourceBackupPath) { "backup '$SourceBackupPath'" } elseif ($srcIsBaseline) { "baseline '$SourceBaselineId'" } else { "tenant '$SourceTenantId'" }
+    $destLabel = if ($DestinationBackupPath) { "backup '$DestinationBackupPath'" } elseif ($dstIsBaseline) { "baseline '$DestinationBaselineId'" } else { "tenant '$DestinationTenantId'" }
 
     $destPs = $null
     $destAsync = $null
     try {
         # ── Destination, in parallel ──
-        if (Get-InforcerAuthHeader -Session $DestinationSession -ErrorAction Ignore) {
+        if (-not $DestinationBackupPath -and (Get-InforcerAuthHeader -Session $DestinationSession -ErrorAction Ignore)) {
             $sessionCopy = @{}
             foreach ($key in $DestinationSession.Keys) {
                 $value = $DestinationSession[$key]
@@ -91,19 +111,19 @@ function Get-InforcerComparisonData {
             }
             $destPs = [PowerShell]::Create()
             $null = $destPs.AddScript({
-                param($ManifestPath, $Session, $TenantId, $DocDataParams)
+                param($ManifestPath, $Session, $Command, $Params)
                 Import-Module $ManifestPath -ErrorAction Stop
                 & (Get-Module InforcerCommunity) {
-                    param($s, $t, $p)
+                    param($s, $c, $p)
                     $script:InforcerSession = $s
-                    Get-InforcerDocData -TenantId $t @p
-                } $Session $TenantId $DocDataParams
+                    & $c @p
+                } $Session $Command $Params
             }.ToString())
             $null = $destPs.AddParameters(@{
                 ManifestPath  = Join-Path $ExecutionContext.SessionState.Module.ModuleBase 'InforcerCommunity.psd1'
                 Session       = $sessionCopy
-                TenantId      = $DestinationTenantId
-                DocDataParams = $docDataParams
+                Command       = $dstReader.Command
+                Params        = $dstReader.Params
             })
             $destAsync = $destPs.BeginInvoke()
         }
@@ -111,15 +131,16 @@ function Get-InforcerComparisonData {
         # ── Source ──
         Write-Host 'Collecting source tenant data...' -ForegroundColor Gray
         $script:InforcerSession = $SourceSession
-        $sourceDocData = Get-InforcerDocData -TenantId $SourceTenantId @docDataParams
+        $readerParams = $srcReader.Params
+        $sourceDocData = & $srcReader.Command @readerParams
         if ($null -eq $sourceDocData -or $null -eq $sourceDocData.Policies) {
-            Write-Error -Message "Failed to collect data for source tenant '$SourceTenantId'. The API may be unavailable — try again later." `
+            Write-Error -Message "Failed to collect data for source $sourceLabel. The API may be unavailable — try again later." `
                 -ErrorId 'SourceDataCollectionFailed' -Category ConnectionError
             return $null
         }
 
         # ── Source baseline filtering (while source session is active) ──
-        if (-not [string]::IsNullOrWhiteSpace($SourceBaselineId)) {
+        if (-not $srcIsBaseline -and -not [string]::IsNullOrWhiteSpace($SourceBaselineId)) {
             Write-Host "  Filtering source to baseline: $SourceBaselineId" -ForegroundColor Gray
             $sourceBaselineName = Select-InforcerBaselinePolicies -DocData $sourceDocData -BaselineId $SourceBaselineId
             if ($null -eq $sourceBaselineName) {
@@ -148,10 +169,11 @@ function Get-InforcerComparisonData {
             }
         }
         if ($null -eq $destDocData) {
-            $destDocData = Get-InforcerDocData -TenantId $DestinationTenantId @docDataParams
+            $readerParams = $dstReader.Params
+            $destDocData = & $dstReader.Command @readerParams
         }
         if ($null -eq $destDocData -or $null -eq $destDocData.Policies) {
-            Write-Error -Message "Failed to collect data for destination tenant '$DestinationTenantId'. The API may be unavailable — try again later." `
+            Write-Error -Message "Failed to collect data for destination $destLabel. The API may be unavailable — try again later." `
                 -ErrorId 'DestDataCollectionFailed' -Category ConnectionError
             return $null
         }
@@ -159,19 +181,24 @@ function Get-InforcerComparisonData {
         # ── Destination baseline filtering (while dest session is active) ──
         # The destination inherits the source's baseline when none was given. Scoping one side
         # only compares N baseline policies against the destination's ENTIRE estate, so every
-        # destination-only policy scores as a deviation: 3-policy baseline vs 756-policy tenant
-        # reported 0.2% where Inforcer itself reports 100% for the same pair. "How aligned is
-        # this tenant to this baseline" means comparing like with like on both sides.
-        $effectiveDestBaseline = $DestinationBaselineId
+        # destination-only setting scores as a deviation: 3-policy baseline vs 756-policy tenant
+        # reported 0.2% where inforcer itself reports 100% for the same pair.
+        $sourceBaseline = if ($SourceBackupPath) { $sourceDocData.BaselineId } else { $SourceBaselineId }
+        $effectiveDestBaseline = if ($dstIsBaseline) { $null } else { $DestinationBaselineId }
         $baselineInherited = $false
-        if ([string]::IsNullOrWhiteSpace($effectiveDestBaseline) -and -not [string]::IsNullOrWhiteSpace($SourceBaselineId)) {
-            $effectiveDestBaseline = $SourceBaselineId
+        # A tenant can have a setting of the baseline in any policy. Leaving the other policies out would report it as
+        # missing, so an inherited baseline only marks which policies are in it.
+        $destFullDocData = $destDocData.Clone()
+        if (-not $dstIsBaseline -and [string]::IsNullOrWhiteSpace($effectiveDestBaseline) -and -not [string]::IsNullOrWhiteSpace($sourceBaseline)) {
+            $effectiveDestBaseline = $sourceBaseline
             $baselineInherited = $true
         }
 
         if (-not [string]::IsNullOrWhiteSpace($effectiveDestBaseline)) {
             Write-Host "  Filtering destination to baseline: $effectiveDestBaseline" -ForegroundColor Gray
-            $destBaselineName = Select-InforcerBaselinePolicies -DocData $destDocData -BaselineId $effectiveDestBaseline
+            # Inherited: a baseline policy that is not in the tenant is no news, its settings are looked up in every policy.
+            $quiet = if ($baselineInherited) { @{ WarningAction = 'SilentlyContinue' } } else { @{} }
+            $destBaselineName = Select-InforcerBaselinePolicies -DocData $destDocData -BaselineId $effectiveDestBaseline @quiet
             if ($null -eq $destBaselineName) {
                 # An explicit -DestinationBaselineId that fails is an error. An inherited one is
                 # not: the destination simply may not be a member of the source's baseline, which
@@ -182,10 +209,14 @@ function Get-InforcerComparisonData {
                         -ErrorId 'DestBaselineFilterFailed' -Category InvalidResult
                     return $null
                 }
-                Write-Warning ("Destination tenant '$DestinationTenantId' could not be scoped to baseline '$SourceBaselineId' " +
+                Write-Warning ("Destination tenant '$DestinationTenantId' could not be scoped to baseline '$sourceBaseline' " +
                     'so the comparison runs against its full policy set. Every destination-only policy then counts as a ' +
                     'deviation, which understates the alignment score. Pass -DestinationBaselineId to scope it explicitly.')
                 $effectiveDestBaseline = $null
+            } elseif ($baselineInherited) {
+                $destFullDocData.ScopeIds = [System.Collections.Generic.HashSet[string]]::new([string[]]@($destDocData.Policies | ForEach-Object { "$($_.id)" }))
+                $destDocData = $destFullDocData
+                $destBaselineName = $null   # the whole tenant is searched
             }
         }
     } finally {
@@ -197,8 +228,7 @@ function Get-InforcerComparisonData {
     }
 
     # ── Graph enrichment (resolve group names and assignment filters) ──
-    $srcGraphMaps = @{ GroupNameMap = $null; FilterMap = $null; ScopeTagMap = $null }
-    $dstGraphMaps = @{ GroupNameMap = $null; FilterMap = $null; ScopeTagMap = $null }
+    $srcGraphMaps = @{}; $dstGraphMaps = @{}
 
     if ($FetchGraphData) {
         Write-Host 'Connecting to Microsoft Graph for assignment resolution...' -ForegroundColor Cyan
@@ -207,11 +237,17 @@ function Get-InforcerComparisonData {
         $srcTenantName = if ($sourceDocData.Tenant.tenantFriendlyName) { $sourceDocData.Tenant.tenantFriendlyName } else { $SourceTenantId }
         $dstTenantName = if ($destDocData.Tenant.tenantFriendlyName) { $destDocData.Tenant.tenantFriendlyName } else { $DestinationTenantId }
 
-        Write-Host "  Sign in for SOURCE tenant: $srcTenantName" -ForegroundColor Yellow
-        $srcGraphMaps = Resolve-InforcerGraphEnrichment -DocData $sourceDocData -Label "Source ($srcTenantName)" -ComplianceRules
+        if ($srcIsBaseline) { Write-Warning 'The source is a baseline, so there is no tenant to sign in to: its IDs keep their raw value.' }
+        else {
+            Write-Host "  Sign in for SOURCE tenant: $srcTenantName" -ForegroundColor Yellow
+            $srcGraphMaps = Resolve-InforcerGraphEnrichment -DocData $sourceDocData -Label "Source ($srcTenantName)" -ConditionalAccess -ComplianceRules
+        }
 
-        Write-Host "  Sign in for DESTINATION tenant: $dstTenantName" -ForegroundColor Yellow
-        $dstGraphMaps = Resolve-InforcerGraphEnrichment -DocData $destDocData -Label "Destination ($dstTenantName)" -ComplianceRules
+        if ($dstIsBaseline) { Write-Warning 'The destination is a baseline, so there is no tenant to sign in to: its IDs keep their raw value.' }
+        else {
+            Write-Host "  Sign in for DESTINATION tenant: $dstTenantName" -ForegroundColor Yellow
+            $dstGraphMaps = Resolve-InforcerGraphEnrichment -DocData $destDocData -Label "Destination ($dstTenantName)" -ConditionalAccess -ComplianceRules
+        }
     }
 
     # ── Helper: inject compliance rules and link discovery scripts ──
@@ -230,9 +266,9 @@ function Get-InforcerComparisonData {
             $injected = 0
             foreach ($policy in $Policies) {
                 if ($null -eq $policy.policyData -or $null -eq $policy.policyData.id) { continue }
-                $pid = $policy.policyData.id
-                if ($GraphMaps.ComplianceRulesMap.ContainsKey($pid) -and -not $linkedPolicyIds.Contains($pid)) {
-                    $policy.policyData | Add-Member -NotePropertyName 'rulesContent' -NotePropertyValue $GraphMaps.ComplianceRulesMap[$pid] -Force
+                $compliancePolicyId = $policy.policyData.id
+                if ($GraphMaps.ComplianceRulesMap.ContainsKey($compliancePolicyId) -and -not $linkedPolicyIds.Contains($compliancePolicyId)) {
+                    $policy.policyData | Add-Member -NotePropertyName 'rulesContent' -NotePropertyValue $GraphMaps.ComplianceRulesMap[$compliancePolicyId] -Force
                     $injected++
                 }
             }
@@ -265,24 +301,8 @@ function Get-InforcerComparisonData {
                 $scriptPolicy = $scriptById[$scriptId]
                 $policyName = if ($policy.displayName) { $policy.displayName } else { $policy.name }
                 Write-Host "  Linked script ($Label): '$policyName' -> '$($scriptPolicy.displayName)'" -ForegroundColor Green
-                $scriptData = @{
-                    scriptName = if ($scriptPolicy.displayName) { $scriptPolicy.displayName }
-                                 elseif ($scriptPolicy.name) { $scriptPolicy.name }
-                                 else { $scriptPolicy.policyData.displayName }
-                }
-                foreach ($prop in $scriptPolicy.policyData.PSObject.Properties) {
-                    $propName = $prop.Name
-                    if ($propName -match '@odata|^id$|^createdDateTime|^lastModifiedDateTime|^version|^displayName|^description|^roleScopeTagIds') { continue }
-                    $val = $prop.Value
-                    if ($propName -match '(?i)scriptContent|rulesContent|^payload$' -and $val -is [string]) {
-                        $decoded = ConvertFrom-InforcerBase64Text -Value $val
-                        if ($decoded) { $val = $decoded }
-                    }
-                    $scriptData[$propName] = $val
-                }
-                $scriptJson = $scriptData | ConvertTo-Json -Depth 100 -Compress
-                $policy.policyData | Add-Member -NotePropertyName 'linkedComplianceScript' -NotePropertyValue $scriptJson -Force
-                $scriptPolicy | Add-Member -NotePropertyName '_claimedByCompliancePolicy' -NotePropertyValue $true -Force
+                $scriptName = @($scriptPolicy.displayName, $scriptPolicy.name, $scriptPolicy.policyData.displayName | Where-Object { $_ })[0]
+                $policy.policyData | Add-Member -NotePropertyName 'linkedComplianceScript' -NotePropertyValue "$scriptName" -Force
             }
         }
     }
@@ -290,26 +310,16 @@ function Get-InforcerComparisonData {
     & $enrichComplianceData @($sourceDocData.Policies) $srcGraphMaps 'source'
     & $enrichComplianceData @($destDocData.Policies) $dstGraphMaps 'destination'
 
-    # ── Build DocModels ──
-    foreach ($entry in @(
-        @{ DocData = $sourceDocData; Maps = $srcGraphMaps; Var = 'sourceModel' },
-        @{ DocData = $destDocData;   Maps = $dstGraphMaps; Var = 'destModel' }
-    )) {
-        $params = @{ DocData = $entry.DocData; ComparisonMode = $true }
-        foreach ($key in @('GroupNameMap', 'FilterMap', 'ScopeTagMap')) {
-            if ($entry.Maps[$key]) { $params[$key] = $entry.Maps[$key] }
-        }
-        Set-Variable -Name $entry.Var -Value (ConvertTo-InforcerDocModel @params)
-    }
-
+    $sourceDocData.GraphMaps = $srcGraphMaps; $destDocData.GraphMaps = $dstGraphMaps
+    $nameOf = { param($Doc) @($Doc.Tenant.tenantFriendlyName, $Doc.Tenant.tenantDnsName, "Tenant $($Doc.TenantId)" | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })[0] }
     @{
-        SourceModel          = $sourceModel
-        DestinationModel     = $destModel
-        SourceName           = $sourceModel.TenantName
-        DestinationName      = $destModel.TenantName
-        IncludingAssignments     = $IncludingAssignments.IsPresent
-        SourceBaselineName       = $sourceBaselineName
-        DestinationBaselineName  = $destBaselineName
-        CollectedAt              = [datetime]::UtcNow
+        SourceName              = & $nameOf $sourceDocData
+        DestinationName         = & $nameOf $destDocData
+        SourceBaselineName      = $sourceBaselineName
+        DestinationBaselineName = $destBaselineName
+        SourceDocData           = $sourceDocData
+        DestinationDocData      = $destDocData
+        # A type inforcer could not read on one side is not missing there.
+        NotRead                 = @{ Source = @($sourceDocData.FailedPolicyTypes | Where-Object { $_ }); Destination = @($destDocData.FailedPolicyTypes | Where-Object { $_ }) }
     }
 }

@@ -30,10 +30,10 @@ Describe 'Consistency contract' {
         $path = Get-InforcerCommunityManifestPath
         Import-Module $path -Force
         $script:exported = (Get-Module -Name 'InforcerCommunity').ExportedCommands.Keys
-        $script:expectedCount = 31
+        $script:expectedCount = 32
         $script:expectedNames = @(
             'Connect-Inforcer', 'Disconnect-Inforcer', 'Test-InforcerConnection',
-            'Get-InforcerTenant', 'Get-InforcerBaseline', 'Get-InforcerTenantPolicies', 'Get-InforcerPolicySnapshot', 'Get-InforcerSharePointSite',
+            'Get-InforcerTenant', 'Get-InforcerBaseline', 'Get-InforcerTenantPolicies', 'Get-InforcerPolicySnapshot', 'Get-InforcerBaselinePolicies', 'Get-InforcerSharePointSite',
             'Get-InforcerAlignmentDetails', 'Get-InforcerAuditEvent', 'Get-InforcerSupportedEventType',
             'Get-InforcerUser', 'New-InforcerUser', 'Set-InforcerUser', 'Get-InforcerGroup', 'Set-InforcerGroup', 'Get-InforcerRole', 'Get-InforcerSecureScore',
             'Get-InforcerTdrThreat', 'Get-InforcerTdrIndicator', 'Get-InforcerTdrLog', 'Get-InforcerTdrAutoContainment', 'Set-InforcerTdrAutoContainment',
@@ -49,6 +49,7 @@ Describe 'Consistency contract' {
             'Get-InforcerBaseline'          = @('Format', 'TenantId', 'OutputType')
             'Get-InforcerTenantPolicies'    = @('Format', 'TenantId', 'OutputType')
             'Get-InforcerSharePointSite'    = @('Format', 'TenantId', 'Search', 'SiteType', 'MaxResults', 'OutputType')
+            'Get-InforcerBaselinePolicies'  = @('Format', 'BaselineId', 'OutputPath', 'OutputType')
             'Get-InforcerPolicySnapshot'    = @('Format', 'TenantId', 'BaselineId', 'Tag', 'BaselineTag', 'PolicyTypeName', 'Product', 'PrimaryGroup', 'SecondaryGroup', 'Platform', 'OperatingSystem', 'IncludePolicyData', 'MaxResults', 'OutputType')
             'Get-InforcerAlignmentDetails'    = @('Format', 'TenantId', 'BaselineId', 'Tag', 'OutputType')
             'Get-InforcerAuditEvent'        = @('EventType', 'DateFrom', 'DateTo', 'User', 'PageSize', 'MaxResults', 'Format', 'OutputType')
@@ -66,7 +67,7 @@ Describe 'Consistency contract' {
             'Get-InforcerRole'              = @('TenantId', 'OutputType')
             'Get-InforcerSecureScore'       = @('TenantId', 'OutputType')
             'Export-InforcerTenantDocumentation' = @('Format', 'TenantId', 'OutputPath', 'Show', 'SettingsCatalogPath', 'FetchGraphData', 'Baseline', 'Tag')
-            'Compare-InforcerEnvironments'  = @('SourceTenantId', 'DestinationTenantId', 'SourceSession', 'DestinationSession', 'SourceBaselineId', 'DestinationBaselineId', 'IncludingAssignments', 'SettingsCatalogPath', 'FetchGraphData', 'ExcludeOS', 'PolicyNameFilter', 'OutputPath', 'Show')
+            'Compare-InforcerEnvironments'  = @('SourceTenantId', 'DestinationTenantId', 'SourceSession', 'DestinationSession', 'SourceBaselineId', 'DestinationBaselineId', 'SourceBackupPath', 'DestinationBackupPath', 'IncludingAssignments', 'SettingsCatalogPath', 'FetchGraphData', 'ExcludeOS', 'PolicyNameFilter', 'Migration', 'OutputPath', 'AgentFile', 'Show')
             'Get-InforcerAssessment'        = @('Format', 'OutputType')
             'Invoke-InforcerAssessment'     = @('TenantId', 'AssessmentId', 'OutputType')
             'Get-InforcerReportType'        = @('Key', 'Tag', 'OutputFormat', 'Force', 'Format', 'OutputType')
@@ -232,6 +233,7 @@ Describe 'No-silent-failure contract' {
 
     It '<Name> produces an error when not connected' -ForEach @(
         @{ Name = 'Get-InforcerPolicySnapshot'; Splat = @{} }
+        @{ Name = 'Get-InforcerBaselinePolicies'; Splat = @{ BaselineId = 'Contoso Baseline' } }
         @{ Name = 'Get-InforcerSharePointSite'; Splat = @{ TenantId = 'Contoso' } }
         @{ Name = 'Get-InforcerTdrThreat'; Splat = @{} }
         @{ Name = 'Get-InforcerTdrIndicator'; Splat = @{} }
@@ -2594,77 +2596,6 @@ Describe '0.7.0 bug fixes that only live runs covered' {
         It 'never sets a Content-Type header on the runs endpoint' {
             # A 'Content-Type' = 'application/json' entry anywhere in this file would reintroduce the 400.
             $script:RunnerSrc | Should -Not -Match "(?i)['\`"]Content-Type['\`"]\s*=" 
-        }
-    }
-
-    Context '-ExcludeOS matches the category key, not just the product name' {
-        # The OS lives in the category key built from primaryGroup (Windows, macOS, iOS/iPadOS,
-        # Android) and never in the product name (Entra, Intune, Defender). Matching products alone
-        # made every documented example value a silent no-op that removed 0 items and reported success.
-        BeforeAll {
-            function script:New-TestPolicy ([string]$Name, [string]$DefId, [string]$Value) {
-                @{
-                    Basics       = @{ Name = $Name; Id = $DefId; Description = ''; ProfileType = 'Test'
-                                      Platform = ''; Created = ''; Modified = ''; ScopeTags = ''; Tags = '' }
-                    Settings     = @(@{ Name = $Name; SettingPath = $Name; Value = $Value; DefinitionId = $DefId })
-                    Assignments  = @()
-                    PolicyTypeId = 10
-                }
-            }
-            function script:New-TestModel ([string]$TenantName, [string]$Value) {
-                @{
-                    TenantName = $TenantName
-                    TenantId   = 1
-                    Products   = [ordered]@{
-                        'Intune' = @{
-                            Categories = [ordered]@{
-                                'Windows / Configuration Profiles'    = @(script:New-TestPolicy 'WinSetting' 'def-win' $Value)
-                                'macOS / Configuration Profiles'      = @(script:New-TestPolicy 'MacSetting' 'def-mac' $Value)
-                                'iOS/iPadOS / App Protection Policies' = @(script:New-TestPolicy 'IosSetting' 'def-ios' $Value)
-                            }
-                        }
-                    }
-                }
-            }
-            function script:Get-CategoryKeys ($Result) {
-                $keys = [System.Collections.Generic.List[string]]::new()
-                foreach ($p in $Result.Products.Keys) {
-                    foreach ($c in $Result.Products[$p].Categories.Keys) { [void]$keys.Add("$p / $c") }
-                }
-                $keys
-            }
-        }
-
-        It 'removes nothing when -ExcludeOS is not passed' {
-            $r = & (Get-Module InforcerCommunity) {
-                param($s, $d) Compare-InforcerDocModels -SourceModel $s -DestinationModel $d
-            } (script:New-TestModel 'Src' 'A') (script:New-TestModel 'Dst' 'A')
-            (script:Get-CategoryKeys $r).Count | Should -Be 3
-        }
-
-        It 'removes a category whose KEY contains the excluded OS' {
-            $r = & (Get-Module InforcerCommunity) {
-                param($s, $d) Compare-InforcerDocModels -SourceModel $s -DestinationModel $d -ExcludeOS @('macOS')
-            } (script:New-TestModel 'Src' 'A') (script:New-TestModel 'Dst' 'A')
-            $keys = script:Get-CategoryKeys $r
-            $keys | Should -Not -Contain 'Intune / macOS / Configuration Profiles'
-            $keys | Should -Contain 'Intune / Windows / Configuration Profiles' -Because 'only the named OS goes'
-        }
-
-        It 'removes several OSes at once' {
-            $r = & (Get-Module InforcerCommunity) {
-                param($s, $d) Compare-InforcerDocModels -SourceModel $s -DestinationModel $d -ExcludeOS @('macOS', 'iOS')
-            } (script:New-TestModel 'Src' 'A') (script:New-TestModel 'Dst' 'A')
-            $keys = script:Get-CategoryKeys $r
-            @($keys).Count | Should -Be 1
-            $keys | Should -Contain 'Intune / Windows / Configuration Profiles'
-        }
-
-        It 'still matches a PRODUCT name, which was the only thing that ever worked' {
-            $r = & (Get-Module InforcerCommunity) {
-                param($s, $d) Compare-InforcerDocModels -SourceModel $s -DestinationModel $d -ExcludeOS @('Intune')
-            } (script:New-TestModel 'Src' 'A') (script:New-TestModel 'Dst' 'A')
-            (script:Get-CategoryKeys $r).Count | Should -Be 0 -Because 'excluding the product drops all its categories'
         }
     }
 

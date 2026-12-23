@@ -1,6 +1,6 @@
 @{
     RootModule        = 'InforcerCommunity.psm1'
-    ModuleVersion     = '1.4.0'
+    ModuleVersion     = '1.5.0'
     GUID              = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890'
     Author            = 'Roy Klooster'
     Description       = 'Community PowerShell module for the Inforcer API. Created by Roy Klooster. Not owned or officially maintained by Inforcer.'
@@ -16,6 +16,7 @@
         'Get-InforcerBaseline'
         'Get-InforcerTenantPolicies'
         'Get-InforcerPolicySnapshot'
+        'Get-InforcerBaselinePolicies'
         'Get-InforcerSharePointSite'
         'Get-InforcerAlignmentDetails'
         'Get-InforcerAuditEvent'
@@ -48,7 +49,7 @@
         PSData = @{
             ProjectUri   = 'https://github.com/royklo/InforcerCommunity'
             LicenseUri   = 'https://github.com/royklo/InforcerCommunity/blob/main/LICENSE'
-            ReleaseNotes = 'v1.4.0: search policies across tenants by type, category, tag or baseline with Get-InforcerPolicySnapshot (the settings of each policy with -IncludePolicyData), and list the SharePoint sites and OneDrives of a tenant with their sharing exceptions, links and guests with Get-InforcerSharePointSite (API client login). See https://github.com/royklo/InforcerCommunity/blob/main/CHANGELOG.md'
+            ReleaseNotes = 'v1.5.0: Compare-InforcerEnvironments has a new comparison and HTML report: every product, setting by setting, whatever the policies are called. It also compares baselines and backups. The alignment score now covers all products, so it is a different number than before. New: Get-InforcerBaselinePolicies gets and backs up all policies of a baseline. See https://github.com/royklo/InforcerCommunity/blob/main/CHANGELOG.md'
             Tags         = @('Inforcer', 'API', 'Community')
         }
     }
